@@ -1,0 +1,14 @@
+# Python 3.11 managed runtime: use pip3/python3 (not python -m pip). See AWS Python platform doc.
+version: 1.0
+runtime: python311
+build:
+  commands:
+    build:
+      - pip3 install --no-cache-dir -r requirements.txt
+run:
+  runtime-version: "3.11"
+  pre-run:
+    - pip3 install --no-cache-dir -r requirements.txt
+  command: python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+  network:
+    port: 8000
