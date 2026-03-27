@@ -3,7 +3,7 @@ Email Service - Sends real OTP emails via Gmail SMTP
 
 Credentials MUST be set in the backend environment (e.g. backend/.env):
   SMTP_EMAIL, SMTP_PASSWORD
-Optional: SMTP_SERVER (default smtp.gmail.com), SMTP_PORT (default 587).
+Optional: SMTP_SERVER (default smtp.gmail.com), SMTP_PORT (default 587; use 465 with SMTP_SSL providers).
 Never commit real passwords in source control.
 """
 
@@ -88,10 +88,15 @@ def send_otp_email(recipient_email, otp_code, filename, expires_minutes):
         msg.attach(MIMEText(text_body, "plain"))
         msg.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP(smtp_server, smtp_port) as server:
-            server.starttls()
-            server.login(smtp_email, smtp_password)
-            server.sendmail(smtp_email, recipient_email, msg.as_string())
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_server, smtp_port) as server:
+                server.login(smtp_email, smtp_password)
+                server.sendmail(smtp_email, recipient_email, msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_server, smtp_port) as server:
+                server.starttls()
+                server.login(smtp_email, smtp_password)
+                server.sendmail(smtp_email, recipient_email, msg.as_string())
 
         print(f"[EMAIL] OTP sent to {recipient_email}")
         return True
