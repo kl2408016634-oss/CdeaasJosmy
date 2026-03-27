@@ -1,9 +1,8 @@
-<<<<<<< HEAD
 # Dependencies
 node_modules/
 frontend/node_modules/
 
-# Environment
+# Environment (never commit secrets)
 .env
 backend/.env
 
@@ -16,6 +15,8 @@ venv/
 
 # Database
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 
 # Encrypted storage (user data)
@@ -24,6 +25,9 @@ encrypted_storage/
 # Build
 frontend/build/
 
+# Legacy duplicate tree: local venv/.env only; canonical code is repo root app/
+backend/
+
 # IDE / OS
 .cursor/debug.log
 .DS_Store
@@ -31,12 +35,3 @@ Thumbs.db
 
 # Logs
 *.log
-=======
-.env
-venv/
-__pycache__/
-*.pyc
-*.db
-*.db-shm
-*.db-wal
->>>>>>> 9a4e0b5a2bf86897560d301d4007d627c6dc14e1

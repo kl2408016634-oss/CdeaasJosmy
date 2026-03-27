@@ -61,3 +61,5 @@ Browser will open **http://localhost:3000**. Login and API calls will work becau
 **Thesis/report wording (AWS-aligned, English):** Paste-up sections for Abstract, Introduction, and Architecture are in [`FYP_REPORT_CORE_SECTIONS_EN.md`](FYP_REPORT_CORE_SECTIONS_EN.md) so documentation matches **Amazon S3** for storage and **optional Firebase Authentication only** (not Firebase Cloud Storage).
 
 **Local leftovers:** Legacy encrypted blobs in `backend/encrypted_storage/` are not used when S3 is configured; see the settle pack for a safe cleanup checklist and the `pre_viva_cleanup_baseline_2026-03-26/` folder for the last documented run.
+
+**Repo hygiene:** The nested `backend/` folder is **not tracked by Git** (see `.gitignore`)—it was a duplicate tree that caused confusing `modified: backend` status. Use **`app/` at repo root** for all backend edits and deploys; you may keep a local `backend/` copy for an old venv or `.env` only.
