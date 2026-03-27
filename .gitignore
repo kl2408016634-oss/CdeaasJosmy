@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Dependencies
 node_modules/
 frontend/node_modules/
@@ -30,3 +31,12 @@ Thumbs.db
 
 # Logs
 *.log
+=======
+.env
+venv/
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal
+>>>>>>> 9a4e0b5a2bf86897560d301d4007d627c6dc14e1
