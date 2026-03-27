@@ -1,0 +1,10 @@
+{
+  "short_name": "JOSMY",
+  "name": "JOSMY — Cloud Data Encryption as a Service",
+  "description": "Secure your files with AES-256-GCM client-side encryption, zero-knowledge architecture, and two-step OTP verification.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0A1628",
+  "background_color": "#F0F4F8",
+  "icons": []
+}
