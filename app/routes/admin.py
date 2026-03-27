@@ -34,7 +34,7 @@ from app.models.access_request import AccessRequest
 from app.models.notification import Notification
 from app.models.security_alert import SecurityAlertModel
 from app.audit.logger import log_event
-from app.services.email_service import send_otp_email, is_smtp_configured
+from app.services.email_service import send_otp_email, is_smtp_configured, get_smtp_credentials
 from app.routes.otp import verify_otp_completed
 from app.models.otp_verification import OTP_ACTION_ACCESS_APPROVE, OTP_ACTION_REVOKE_ACCESS
 from app import s3_http
@@ -256,18 +256,18 @@ def _send_admin_email(recipient_email: str, subject: str, body_text: str):
         import smtplib
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
-        from app.services.email_service import SMTP_EMAIL, SMTP_PASSWORD, SMTP_SERVER, SMTP_PORT
 
+        smtp_email, smtp_password, smtp_server, smtp_port = get_smtp_credentials()
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"] = f"CDEaaS Admin <{SMTP_EMAIL}>"
+        msg["From"] = f"CDEaaS Admin <{smtp_email}>"
         msg["To"] = recipient_email
         msg.attach(MIMEText(body_text, "plain"))
 
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+        with smtplib.SMTP(smtp_server, smtp_port) as server:
             server.starttls()
-            server.login(SMTP_EMAIL, SMTP_PASSWORD)
-            server.sendmail(SMTP_EMAIL, recipient_email, msg.as_string())
+            server.login(smtp_email, smtp_password)
+            server.sendmail(smtp_email, recipient_email, msg.as_string())
         return True
     except Exception as e:
         print(f"[EMAIL ERROR] Admin notification to {recipient_email}: {e}")

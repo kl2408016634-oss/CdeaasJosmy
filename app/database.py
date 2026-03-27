@@ -14,6 +14,7 @@ Dev Performance Notes (for viva):
   could be lost on sudden power failure — acceptable for local dev).
 - busy_timeout prevents immediate failures when the DB is briefly locked.
 - In production, MySQL/PostgreSQL handle concurrency natively.
+- Cloud Postgres (e.g. Neon): use DATABASE_URL with ?sslmode=require for TLS.
 """
 
 import os
@@ -22,7 +23,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 # SQLite database file - stored in the backend folder
-# In production, switch to MySQL: mysql+pymysql://user:pass@host/cdeaas
+# Production examples: mysql+pymysql://... or postgresql+psycopg2://...?sslmode=require (Neon)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_URL = os.getenv(
     "DATABASE_URL",

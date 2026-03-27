@@ -12,24 +12,43 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
-SMTP_EMAIL = os.environ.get("SMTP_EMAIL", "").strip()
-SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()
-SMTP_SERVER = os.environ.get("SMTP_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or "587")
+_missing_smtp_logged = False
+
+
+def get_smtp_credentials():
+    """Read SMTP settings from the environment at call time (works on App Runner / PaaS)."""
+    email = os.environ.get("SMTP_EMAIL", "").strip()
+    password = os.environ.get("SMTP_PASSWORD", "").strip()
+    server = os.environ.get("SMTP_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587") or "587")
+    except ValueError:
+        port = 587
+    return email, password, server, port
 
 
 def is_smtp_configured():
-    return bool(SMTP_EMAIL and SMTP_PASSWORD)
+    email, password, _, _ = get_smtp_credentials()
+    return bool(email and password)
 
 
 def send_otp_email(recipient_email, otp_code, filename, expires_minutes):
-    if not is_smtp_configured():
+    global _missing_smtp_logged
+    smtp_email, smtp_password, smtp_server, smtp_port = get_smtp_credentials()
+    if not (smtp_email and smtp_password):
+        if not _missing_smtp_logged:
+            print(
+                "[EMAIL] SMTP not configured: set SMTP_EMAIL and SMTP_PASSWORD "
+                "(and SMTP_SERVER / SMTP_PORT if not using Gmail). "
+                "OTP still available via simulated inbox in the app."
+            )
+            _missing_smtp_logged = True
         return False
 
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = "CDEaaS Security - Your Verification Code"
-        msg["From"] = f"CDEaaS Security <{SMTP_EMAIL}>"
+        msg["From"] = f"CDEaaS Security <{smtp_email}>"
         msg["To"] = recipient_email
 
         text_body = (
@@ -69,10 +88,10 @@ def send_otp_email(recipient_email, otp_code, filename, expires_minutes):
         msg.attach(MIMEText(text_body, "plain"))
         msg.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+        with smtplib.SMTP(smtp_server, smtp_port) as server:
             server.starttls()
-            server.login(SMTP_EMAIL, SMTP_PASSWORD)
-            server.sendmail(SMTP_EMAIL, recipient_email, msg.as_string())
+            server.login(smtp_email, smtp_password)
+            server.sendmail(smtp_email, recipient_email, msg.as_string())
 
         print(f"[EMAIL] OTP sent to {recipient_email}")
         return True

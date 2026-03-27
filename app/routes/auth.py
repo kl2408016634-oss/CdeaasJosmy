@@ -160,6 +160,69 @@ def register_user(
     }
 
 
+@router.get("/login")
+def login_get_help():
+    """
+    Browsers open URLs with GET. Login is POST-only; this avoids a confusing 404.
+    """
+    return {
+        "message": "Use POST /auth/login with JSON body: email, password.",
+        "example": {"email": "you@example.com", "password": "..."},
+        "after_password_ok": "Response may include step otp_required and login_token; then POST /auth/verify-login.",
+        "health": "GET /health",
+    }
+
+
+@router.get("/login-sim-email")
+def get_login_simulated_email(
+    login_token: str = "",
+    db: Session = Depends(get_db),
+):
+    """
+    Pending login only: return the simulated inbox message for this OTP (no Bearer token).
+    Anyone with the login_token from POST /auth/login can read it — same gate as /auth/verify-login.
+    """
+    if not login_token or len(login_token) < 16:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="login_token query parameter is required",
+        )
+    otp = (
+        db.query(OTPVerification)
+        .filter(
+            OTPVerification.login_token == login_token,
+            OTPVerification.is_used == False,
+            OTPVerification.action_type == OTP_ACTION_LOGIN,
+        )
+        .first()
+    )
+    if not otp:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invalid or unknown login session",
+        )
+    if otp.expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Login session expired",
+        )
+    sim = (
+        db.query(SimulatedEmail)
+        .filter(
+            SimulatedEmail.user_id == otp.user_id,
+            SimulatedEmail.created_at >= otp.created_at - timedelta(seconds=10),
+        )
+        .order_by(SimulatedEmail.created_at.desc())
+        .first()
+    )
+    if not sim:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No simulated message for this session yet",
+        )
+    return {"subject": sim.subject, "body": sim.body}
+
+
 @router.post("/login")
 def login_user(
     request_data: LoginRequest,
@@ -287,8 +350,8 @@ def login_user(
     )
     db.add(otp_record)
 
-    # Send OTP via email
-    send_otp_email(
+    # Send OTP via email (real SMTP); false if not configured or send failed
+    email_sent = send_otp_email(
         recipient_email=user.email,
         otp_code=otp_code,
         filename="Login",
@@ -331,6 +394,7 @@ def login_user(
         "login_token": login_token,
         "expires_in_minutes": OTP_EXPIRY_MINUTES,
         "message": "Check your email for the verification code.",
+        "email_sent": email_sent,
     }
 
 
