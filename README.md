@@ -25,7 +25,7 @@ cd "CDEaaS\CDEaaS"
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-(`backend/` is no longer part of the Git tree—keep a local copy only if you still need an old venv; use root `.env` as above.)
+**One `venv` at repo root:** if `.\venv\` does not exist yet, run `python -m venv venv` then `.\venv\Scripts\pip install -r requirements.txt` once.
 
 Leave this terminal open. You should see the API running at **http://127.0.0.1:8000** (`GET /health` returns a small JSON status).
 
@@ -55,6 +55,6 @@ Browser will open **http://localhost:3000**. Login and API calls will work becau
 
 **Thesis/report wording (AWS-aligned, English):** Paste-up sections for Abstract, Introduction, and Architecture are in [`FYP_REPORT_CORE_SECTIONS_EN.md`](FYP_REPORT_CORE_SECTIONS_EN.md) so documentation matches **Amazon S3** for storage and **optional Firebase Authentication only** (not Firebase Cloud Storage).
 
-**Local leftovers:** Legacy encrypted blobs in `backend/encrypted_storage/` are not used when S3 is configured; see the settle pack for a safe cleanup checklist and the `pre_viva_cleanup_baseline_2026-03-26/` folder for the last documented run.
+**Repo hygiene:** The old duplicate `backend/` tree has been **removed** from the workspace—only **`app/`** at repo root remains for Python code (same as GitHub / App Runner).
 
-**Repo hygiene:** The nested `backend/` folder is **not tracked by Git** (see `.gitignore`)—it was a duplicate tree that caused confusing `modified: backend` status. Use **`app/` at repo root** for all backend edits and deploys; you may keep a local `backend/` copy for an old venv or `.env` only.
+**Local leftovers:** If you ever had legacy `encrypted_storage/*.enc` files, they are not used when S3 is configured; see the settle pack and `pre_viva_cleanup_baseline_2026-03-26/` for cleanup notes.

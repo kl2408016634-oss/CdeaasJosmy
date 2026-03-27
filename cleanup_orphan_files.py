@@ -1,7 +1,7 @@
 """
 Remove sample-user files: (1) DB records for users that no longer exist,
 (2) orphaned encrypted blobs in S3 (no DB record).
-Run from backend folder: python cleanup_orphan_files.py
+Run from repo root: python cleanup_orphan_files.py
 """
 
 import os

@@ -83,11 +83,11 @@ If S3 deletion fails partway, fix credentials or delete remaining keys in the AW
 
 ## Pre-viva workspace cleanup (local leftovers only — keeps DB)
 
-Use this before presentation to remove **cache-like junk** (not database content). The live app stores blobs in **S3**; legacy files under `backend/encrypted_storage/*.enc` are not used by the current code path.
+Use this before presentation to remove **cache-like junk** (not database content). The live app stores blobs in **S3**; any legacy local `encrypted_storage/*.enc` files are not used by the current code path.
 
 **Artifact folder:** `pre_viva_cleanup_baseline_2026-03-26/` — SQLite snapshot (`cdeaas.db.backup` if the file existed), baseline counts, delete list, and `CLEANUP_EXECUTED.md`.
 
-**Typical safe removals:** `backend/encrypted_storage/*.enc`, ad-hoc captures (`body*.txt`, `hdr.txt`, `debug.log` in `backend/`), and stale `frontend/build/` (then run `npm run build` again). If `npm run build` exits oddly on Windows, retry with `$env:CI='true'`.
+**Typical safe removals:** stray `*.enc` under an old `encrypted_storage/` folder (if it still exists), ad-hoc debug captures (`body*.txt`, `hdr.txt`, `debug.log`), and stale `frontend/build/` (then run `npm run build` again). If `npm run build` exits oddly on Windows, retry with `$env:CI='true'`.
 
 ---
 

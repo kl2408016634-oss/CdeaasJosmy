@@ -4,7 +4,6 @@ frontend/node_modules/
 
 # Environment (never commit secrets)
 .env
-backend/.env
 
 # Python
 __pycache__/
@@ -24,9 +23,6 @@ encrypted_storage/
 
 # Build
 frontend/build/
-
-# Legacy duplicate tree: local venv/.env only; canonical code is repo root app/
-backend/
 
 # IDE / OS
 .cursor/debug.log
