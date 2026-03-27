@@ -467,11 +467,12 @@ def verify_login_otp(
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
     )
+    actor_label = "Admin" if (user.role or "").lower() == "admin" else "User"
     log_event(
         db=db,
         user_id=user.id,
         event_type="LOGIN",
-        description=f"User logged in: {user.email}",
+        description=f"{actor_label} logged in: {user.email}",
         ip_address=request.client.host,
         resource="/auth/login",
         outcome="SUCCESS",
