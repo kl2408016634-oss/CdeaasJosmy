@@ -177,7 +177,18 @@ app.include_router(notifications.router, prefix="/notifications", tags=["Notific
 
 # Import all models so SQLAlchemy knows about them, then create tables
 from app.models import User, EncryptedFile, OTPVerification, AuditLog, SimulatedEmail, AccessRequest, Notification, SecurityAlertModel
-Base.metadata.create_all(bind=engine)
+
+_DB_SCHEMA_READY = False
+try:
+    Base.metadata.create_all(bind=engine)
+    _DB_SCHEMA_READY = True
+    print("[DB] create_all completed; tables are available.")
+except Exception as e:
+    print(
+        "[DB] ERROR: create_all failed — server will start for /health but DB-backed routes will error. "
+        "Check DATABASE_URL (Neon: postgresql+psycopg2://… and sslmode=require), credentials, and network. "
+        f"Detail: {e}"
+    )
 
 
 # ── Auto-migrate: add new columns to existing tables if missing ──
@@ -328,4 +339,5 @@ def health():
         "status": "ok",
         # True when SMTP_EMAIL and SMTP_PASSWORD are non-empty (no secrets returned). Use after App Runner env save.
         "smtp_configured": is_smtp_configured(),
+        "database_schema_ready": _DB_SCHEMA_READY,
     }

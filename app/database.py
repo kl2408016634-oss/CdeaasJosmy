@@ -18,17 +18,46 @@ Dev Performance Notes (for viva):
 """
 
 import os
+from urllib.parse import urlparse
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-# SQLite database file - stored in the backend folder
-# Production examples: mysql+pymysql://... or postgresql+psycopg2://...?sslmode=require (Neon)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"sqlite:///{os.path.join(BASE_DIR, 'cdeaas.db')}"
-)
+
+
+def _normalize_database_url(url: str) -> str:
+    """
+    Normalize DATABASE_URL from the environment for SQLAlchemy:
+    - Neon console often returns postgresql://... — this project uses the psycopg2 driver.
+    - Neon requires TLS; if host looks like Neon and sslmode is missing, append sslmode=require.
+    """
+    u = url.strip()
+    low = u.lower()
+    if low.startswith("postgresql://") and not low.startswith("postgresql+"):
+        rest = u.split("://", 1)[1]
+        u = f"postgresql+psycopg2://{rest}"
+        low = u.lower()
+    if "postgresql" in low and ".neon.tech" in low and "sslmode" not in low:
+        u = f"{u}{('&' if '?' in u else '?')}sslmode=require"
+    return u
+
+
+# SQLite when DATABASE_URL is unset or empty; otherwise env wins (trimmed).
+_env_db = os.getenv("DATABASE_URL")
+if _env_db is None or not str(_env_db).strip():
+    DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'cdeaas.db')}"
+else:
+    DATABASE_URL = _normalize_database_url(str(_env_db))
+
+# Log a safe hint in cloud logs (never print credentials).
+if "postgresql" in DATABASE_URL.lower():
+    try:
+        p = urlparse(DATABASE_URL)
+        print(f"[DB] Using PostgreSQL host={p.hostname} db={(p.path or '/').strip('/') or '(default)'}")
+    except Exception:
+        print("[DB] Using PostgreSQL (URL parsed for logging only failed — check DATABASE_URL shape).")
 
 _engine_kwargs = {
     "echo": False,
