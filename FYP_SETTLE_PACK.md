@@ -2,7 +2,7 @@
 
 Single reference page for wrapping up the project on demo / viva day. **Do not commit `.env` or real AWS keys.**
 
-**Canonical API code:** Edit **[`app/`](app/)** at **repo root** (same code GitHub and App Runner use). Avoid changing only the nested [`backend/app/`](backend/app/) tree and forgetting to push—those copies can diverge.
+**Canonical API code:** Edit **[`app/`](app/)** at **repo root** (same code GitHub and App Runner use). The old nested `backend/` tree is **gitignored**; do not rely on it for commits.
 
 **Doc vs code:** Encrypted files are stored in **Amazon S3**. For thesis/report wording (Abstract, Introduction, Architecture) in English, see [`FYP_REPORT_CORE_SECTIONS_EN.md`](FYP_REPORT_CORE_SECTIONS_EN.md) and the audit log [`REPORT_AWS_CONSISTENCY_CHANGELOG.md`](REPORT_AWS_CONSISTENCY_CHANGELOG.md).
 
@@ -48,7 +48,7 @@ Common errors: `403 OTP...`, `404 Encrypted file blob not found` ⇒ DB vs S3 mi
 
 ## Phase C — Back up DB and clean orphan metadata (row in DB, blob missing in S3)
 
-1. **Back up** the database (e.g. SQLite: copy `backend/cdeaas.db`; MySQL: `mysqldump`).
+1. **Back up** the database (e.g. local SQLite: copy `cdeaas.db` in repo root if you use it; Neon/RDS: use provider backup; MySQL: `mysqldump`).
 2. **Dry-run** (no deletes):
 
    ```powershell

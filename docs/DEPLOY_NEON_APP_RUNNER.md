@@ -30,7 +30,7 @@ postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
 
 ## 2) Build `DATABASE_URL` for this backend
 
-This project uses **SQLAlchemy** with the **`psycopg2`** driver (see [backend/requirements.txt](../backend/requirements.txt)).
+This project uses **SQLAlchemy** with the **`psycopg2`** driver (see [requirements.txt](../requirements.txt) at repo root).
 
 1. Change the scheme from `postgresql://` to **`postgresql+psycopg2://`**.
 2. Keep **`sslmode=require`** (Neon expects TLS). Append it if missing:  
@@ -50,7 +50,7 @@ postgresql+psycopg2://cdeaas_admin:YourPasswordHere@ep-cool-123.ap-southeast-1.a
 
 ## 3) First connection: tables
 
-On startup, the API runs `Base.metadata.create_all(...)` ([backend/app/main.py](../backend/app/main.py)).  
+On startup, the API runs `Base.metadata.create_all(...)` ([app/main.py](../app/main.py)).  
 A **fresh** Neon database will get tables automatically on the **first successful deploy** (or first local run with `DATABASE_URL` pointing at Neon).
 
 If you already had data in SQLite/MySQL and need to **migrate** rows, that is a separate one-off step (export/import or manual); for a clean FYP demo, an empty Neon DB is enough.
@@ -71,7 +71,7 @@ In the App Runner service → **Configuration** → **Environment variables**, s
 | `CDEAAS_CORS_ORIGINS` | Comma-separated frontend origins, e.g. `https://www.example.com,https://example.com` |
 | `DEV_MODE` | `false` for production Firebase behaviour |
 
-Add any other vars your deployment already uses (`SMTP_*`, Firebase credentials, etc.) — see [backend/.env.example](../backend/.env.example).
+Add any other vars your deployment already uses (`SMTP_*`, Firebase credentials, etc.) — see [.env.example](../.env.example) at repo root.
 
 **Health check:** set path to **`/health`** (returns 200 for load balancer probes).
 

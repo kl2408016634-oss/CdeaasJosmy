@@ -2,14 +2,14 @@
 
 **Date:** 26 March 2026  
 **Scope:** User and admin flows — registration, login with OTP, encrypted upload, file list, decrypt step-up (OTP verify + encrypted download), file delete, admin dashboard.  
-**Environment:** Local backend `http://127.0.0.1:8000`, SQLite + S3 as configured in `backend/.env` (same machine as test run).
+**Environment:** Local backend `http://127.0.0.1:8000`, SQLite + S3 as configured in repo root `.env` (same machine as test run).
 
 ## How this was tested
 
 | Method | Description |
 |--------|-------------|
 | Health | `GET /` returned `status: running`. |
-| Automated API smoke | `backend/scripts/phase_b_smoke_test.py` — disposable `@smoke.test` accounts; login OTP read from DB (`simulated_emails`, matching production behaviour where inbox is only available after session token exists); decrypt OTP read from `GET /email/inbox` after `POST /otp/request`. |
+| Automated API smoke | `scripts/phase_b_smoke_test.py` (repo root) — disposable `@smoke.test` accounts; login OTP read from DB (`simulated_emails`, matching production behaviour where inbox is only available after session token exists); decrypt OTP read from `GET /email/inbox` after `POST /otp/request`. |
 | Frontend bundle | `npm run build` in `frontend` — **compiled successfully**. |
 
 The script exercises **server-side** behaviour for the decrypt path (OTP verification + download of the ciphertext). It does **not** run a browser or Web Crypto AES decryption; for the viva, complete that once in the UI to show plaintext recovery end-to-end.
@@ -45,7 +45,7 @@ The script exercises **server-side** behaviour for the decrypt path (OTP verific
 With the backend listening on port 8000:
 
 ```powershell
-cd "CDEaaS\CDEaaS\backend"
+cd "CDEaaS\CDEaaS"
 python scripts/phase_b_smoke_test.py
 ```
 

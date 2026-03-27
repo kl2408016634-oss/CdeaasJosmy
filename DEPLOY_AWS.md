@@ -9,7 +9,7 @@ This guide matches the project plan: **managed backend**, **managed DB**, **S3**
 | **RDS** (PostgreSQL or MySQL) *or* **Neon** (PostgreSQL) | Production database (replace local SQLite). For low-cost FYP demos, prefer **[docs/DEPLOY_NEON_APP_RUNNER.md](docs/DEPLOY_NEON_APP_RUNNER.md)**. |
 | **S3** bucket | Encrypted file blobs (you may already use this locally) |
 | **IAM user or role** | S3 access from App Runner / ECS |
-| **App Runner** *or* **ECS Fargate** | Run the FastAPI container ([backend/Dockerfile](backend/Dockerfile)) |
+| **App Runner** *or* **ECS Fargate** | Run the FastAPI container ([Dockerfile](Dockerfile) at repo root) |
 | **S3 + CloudFront** | Host `npm run build` static files |
 | **ACM certificates** | HTTPS in **us-east-1** for CloudFront; in your API region for custom domain on App Runner (if used) |
 
@@ -39,7 +39,7 @@ Browser → api.yourdomain.com → App Runner (FastAPI) → RDS + S3
 
 ## 3) Backend container
 
-1. Build and push the image from folder `backend/` (Dockerfile provided).
+1. Build and push the image from **repo root** (Dockerfile at root; same layout as App Runner source `/`).
 2. In **App Runner** (example): create service from container image, set port **8000**.
 3. Environment variables (minimum):
 
@@ -48,7 +48,7 @@ Browser → api.yourdomain.com → App Runner (FastAPI) → RDS + S3
    - `CDEAAS_CORS_ORIGINS` — comma-separated **exact** frontend origins, e.g.  
      `https://www.yourdomain.com,https://yourdomain.com`  
    - `DEV_MODE` — set to `false` for production Firebase verification  
-   - Existing app vars: Firebase, SMTP, etc. (see [backend/.env.example](backend/.env.example))
+   - Existing app vars: Firebase, SMTP, etc. (see [.env.example](.env.example) at repo root)
 
 4. Health check: use `GET /health` (recommended) or `GET /` or `GET /docs`.
 
@@ -89,6 +89,6 @@ With `CDEAAS_CORS_ORIGINS` set, the API allows only your real site origins. Leav
 
 ## 8) References in this repo
 
-- Env template: [backend/.env.example](backend/.env.example)  
+- Env template: [.env.example](.env.example)  
 - Production smoke tests: [GO_LIVE_SMOKE_CHECKLIST.md](GO_LIVE_SMOKE_CHECKLIST.md)  
 - Registrar notes: [docs/REGISTRAR_AND_DOMAIN.md](docs/REGISTRAR_AND_DOMAIN.md)

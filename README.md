@@ -25,12 +25,7 @@ cd "CDEaaS\CDEaaS"
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-**Legacy path** (nested `backend\` folder only—use only if your venv still lives there):
-
-```powershell
-cd "CDEaaS\CDEaaS\backend"
-.\run_backend.bat
-```
+(`backend/` is no longer part of the Git tree—keep a local copy only if you still need an old venv; use root `.env` as above.)
 
 Leave this terminal open. You should see the API running at **http://127.0.0.1:8000** (`GET /health` returns a small JSON status).
 

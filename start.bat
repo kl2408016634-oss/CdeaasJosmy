@@ -4,7 +4,7 @@ echo   CDEaaS - Cloud Data Encryption as a Service
 echo ============================================
 echo.
 echo Starting Backend (FastAPI) on port 8000...
-start "CDEaaS Backend" cmd /k "cd /d %~dp0backend && C:\Python314\python.exe -m uvicorn app.main:app --reload --reload-dir app --port 8000"
+start "CDEaaS Backend" cmd /k "cd /d %~dp0 && run_backend.bat"
 echo Starting Frontend (React) on port 3000...
 start "CDEaaS Frontend" cmd /k "cd /d %~dp0frontend && npm start"
 echo.

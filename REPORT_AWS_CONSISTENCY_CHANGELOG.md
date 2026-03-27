@@ -48,5 +48,5 @@ Searched under `CDEaaS/CDEaaS/*.md` and `pre_viva_cleanup_baseline_2026-03-26/*.
 
 ## Implementation cross-check (code, not edited in this pass)
 
-- S3 upload/download: `backend/app/services/s3_service.py`, `backend/app/s3_http.py`, routes under `backend/app/routes/files.py`, `access.py`.
-- Optional Firebase Admin auth: `backend/app/auth/firebase_auth.py` (not storage).
+- S3 upload/download: `app/services/s3_service.py`, `app/s3_http.py`, routes under `app/routes/files.py`, `access.py`.
+- Optional Firebase Admin auth: `app/auth/firebase_auth.py` (not storage).
