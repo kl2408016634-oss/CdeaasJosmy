@@ -47,6 +47,7 @@ from starlette.requests import Request
 
 from app.database import engine, Base
 from app.routes import files, auth, otp, admin, email, activity, access, notifications
+from app.services.email_service import is_smtp_configured
 
 app = FastAPI(
     title="CDEaaS API",
@@ -325,4 +326,6 @@ def health():
     return {
         "service": "CDEaaS",
         "status": "ok",
+        # True when SMTP_EMAIL and SMTP_PASSWORD are non-empty (no secrets returned). Use after App Runner env save.
+        "smtp_configured": is_smtp_configured(),
     }

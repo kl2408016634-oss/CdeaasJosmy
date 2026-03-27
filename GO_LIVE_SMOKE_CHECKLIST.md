@@ -2,9 +2,11 @@
 
 Run these **after** DNS and HTTPS work from a normal browser (not only localhost). Tick boxes for your viva evidence.
 
+**App Runner (env + freeze + SMTP):** [`docs/APP_RUNNER_FYP_CHECKLIST.md`](docs/APP_RUNNER_FYP_CHECKLIST.md).
+
 ## Environment sanity
 
-- [ ] Frontend built with `REACT_APP_API_URL=https://api.<your-domain>` (no trailing slash).
+- [ ] Frontend built with `REACT_APP_API_URL=https://<full-app-runner-host>.<region>.awsapprunner.com` or `https://api.<your-domain>` (no trailing slash; never `https://awsapprunner.com` alone).
 - [ ] Backend has `CDEAAS_CORS_ORIGINS` listing exact frontend URLs (`https://www...`, `https://...`).
 - [ ] `DEV_MODE=false` on backend if using real Firebase verification.
 - [ ] `DATABASE_URL` points to **managed PostgreSQL** (e.g. **Neon** or **RDS**), not a local SQLite file.
@@ -20,7 +22,7 @@ Run these **after** DNS and HTTPS work from a normal browser (not only localhost
 
 - [ ] Register or login works; token stored; page refresh still authenticated.
 - [ ] Logout clears token and protects routes.
-- [ ] OTP path still works end-to-end for a protected action (same as your thesis flow).
+- [ ] OTP path still works end-to-end (use **Get code (demo inbox — FYP)** on the login OTP screen if real email is unreliable).
 
 ## Files (encrypted upload pipeline)
 

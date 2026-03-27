@@ -2,24 +2,37 @@
 
 The app has **two parts**. Both must be running for the frontend to work (avoids `net::ERR_CONNECTION_REFUSED` to `127.0.0.1:8000`).
 
+## Canonical backend code (GitHub & App Runner)
+
+**Source of truth for the API** is the **`app/` folder at this repo root** (same tree AWS App Runner builds from when **Source directory** is `/`). Edit **`CDEaaS\CDEaaS\app\`**, commit from **repo root**, and push—**not** only the nested `CDEaaS\CDEaaS\backend\app\` copy (that folder can drift and confuse).
+
 ## 1. Start the backend (API on port 8000)
 
-From a terminal:
+**Preferred — repo root** (matches production layout):
+
+```powershell
+cd "CDEaaS\CDEaaS"
+copy .env.example .env
+# Edit .env with your DATABASE_URL / AWS_* / etc., then:
+.\run_backend.bat
+```
+
+Or manually with a venv at **repo root**:
+
+```powershell
+cd "CDEaaS\CDEaaS"
+.\venv\Scripts\activate
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Legacy path** (nested `backend\` folder only—use only if your venv still lives there):
 
 ```powershell
 cd "CDEaaS\CDEaaS\backend"
 .\run_backend.bat
 ```
 
-Or manually with the project venv:
-
-```powershell
-cd "CDEaaS\CDEaaS\backend"
-.\venv\Scripts\activate
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Leave this terminal open. You should see the API running at **http://127.0.0.1:8000** (root returns a health check).
+Leave this terminal open. You should see the API running at **http://127.0.0.1:8000** (`GET /health` returns a small JSON status).
 
 ## 2. Start the frontend (React on port 3000)
 
@@ -40,6 +53,8 @@ Browser will open **http://localhost:3000**. Login and API calls will work becau
 **Production API (App Runner default domain, no custom DNS):** `https://8jpfngjww3.us-east-1.awsapprunner.com` — use as `REACT_APP_API_URL` until `api.josmycdeaas.me` is fully validated. **Freeze:** after a working deploy, avoid changing App Runner build/start commands before viva.
 
 **Demo / settle / viva:** See [`FYP_SETTLE_PACK.md`](FYP_SETTLE_PACK.md) (smoke checklist, S3–DB orphan script, deploy notes, pre-viva local cleanup).
+
+**App Runner freeze + env + SMTP (FYP):** [`docs/APP_RUNNER_FYP_CHECKLIST.md`](docs/APP_RUNNER_FYP_CHECKLIST.md).
 
 **Cloud deploy (Neon Postgres + App Runner, low cost):** [`docs/DEPLOY_NEON_APP_RUNNER.md`](docs/DEPLOY_NEON_APP_RUNNER.md) · Full AWS map: [`DEPLOY_AWS.md`](DEPLOY_AWS.md).
 

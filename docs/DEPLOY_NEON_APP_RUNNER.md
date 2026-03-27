@@ -2,6 +2,8 @@
 
 Use this path when **AWS RDS is too expensive** or awkward for a small instance. The app code stays the same: only **`DATABASE_URL`** and where you run the API change.
 
+**Before viva:** use **[`APP_RUNNER_FYP_CHECKLIST.md`](APP_RUNNER_FYP_CHECKLIST.md)** for env names, **freeze** rules (do not flip YAML vs console build), and **SMTP** steps.
+
 **Mental model**
 
 ```text

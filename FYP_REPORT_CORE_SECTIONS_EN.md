@@ -3,6 +3,18 @@
 Use this file to keep your **written thesis/report** consistent with the **current implementation**.  
 **File storage is Amazon S3.** Client-side encryption uses **AES in the browser (Web Crypto)** before upload. Optional **Firebase Authentication** is **auth only**; it is **not** used for encrypted blob storage.
 
+### Viva alignment (say the same thing as the running system)
+
+When presenting or defending the project, match this stack to avoid examiner pushback:
+
+| Topic | Say |
+|-------|-----|
+| **Blob storage** | **Amazon S3** (`encrypted_files/...` keys), not Firebase Storage. |
+| **Database** | **PostgreSQL** in production (e.g. **Neon** or **RDS**); SQLite only for local dev. |
+| **API hosting** | **AWS App Runner** (or your actual host) running **FastAPI** + `uvicorn`; [`apprunner.yaml`](apprunner.yaml) for build/run. |
+| **OTP / email** | Second factor after password; **SMTP optional**; **demo inbox** on the login OTP screen for reliable FYP demos ([`docs/APP_RUNNER_FYP_CHECKLIST.md`](docs/APP_RUNNER_FYP_CHECKLIST.md)). |
+| **Frontend → API** | `REACT_APP_API_URL` points to the **full** App Runner URL; **CORS** via `CDEAAS_CORS_ORIGINS`. |
+
 ---
 
 ## Abstract
