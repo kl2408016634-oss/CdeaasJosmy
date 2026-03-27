@@ -90,5 +90,5 @@ With `CDEAAS_CORS_ORIGINS` set, the API allows only your real site origins. Leav
 ## 8) References in this repo
 
 - Env template: [.env.example](.env.example)  
-- Production smoke tests: [GO_LIVE_SMOKE_CHECKLIST.md](GO_LIVE_SMOKE_CHECKLIST.md)  
+- Neon + App Runner: [docs/DEPLOY_NEON_APP_RUNNER.md](docs/DEPLOY_NEON_APP_RUNNER.md)  
 - Registrar notes: [docs/REGISTRAR_AND_DOMAIN.md](docs/REGISTRAR_AND_DOMAIN.md)

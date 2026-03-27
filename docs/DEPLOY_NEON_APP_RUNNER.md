@@ -1,8 +1,8 @@
-# Deploy with Neon PostgreSQL + AWS App Runner (FYP / low-cost)
+# Deploy with Neon PostgreSQL + AWS App Runner (low-cost)
 
 Use this path when **AWS RDS is too expensive** or awkward for a small instance. The app code stays the same: only **`DATABASE_URL`** and where you run the API change.
 
-**Before viva:** use **[`APP_RUNNER_FYP_CHECKLIST.md`](APP_RUNNER_FYP_CHECKLIST.md)** for env names, **freeze** rules (do not flip YAML vs console build), and **SMTP** steps.
+**App Runner:** keep **one** configuration approach (e.g. [`apprunner.yaml`](../apprunner.yaml) from repo root). Set **environment variables** in the console and **Save + deploy** — avoid repeatedly switching between “configuration file” and “configure all here” so values are not lost. Optional SMTP: `SMTP_EMAIL`, `SMTP_PASSWORD` (Gmail App Password), `SMTP_SERVER`, `SMTP_PORT`.
 
 **Mental model**
 
@@ -53,7 +53,7 @@ postgresql+psycopg2://cdeaas_admin:YourPasswordHere@ep-cool-123.ap-southeast-1.a
 On startup, the API runs `Base.metadata.create_all(...)` ([app/main.py](../app/main.py)).  
 A **fresh** Neon database will get tables automatically on the **first successful deploy** (or first local run with `DATABASE_URL` pointing at Neon).
 
-If you already had data in SQLite/MySQL and need to **migrate** rows, that is a separate one-off step (export/import or manual); for a clean FYP demo, an empty Neon DB is enough.
+If you already had data in SQLite/MySQL and need to **migrate** rows, that is a separate one-off step (export/import or manual); for a fresh cloud demo, an empty Neon DB is enough.
 
 ---
 
@@ -81,9 +81,9 @@ Save and **deploy** (or wait for automatic redeploy after env update).
 
 ## 5) Verify after deploy
 
-1. `GET https://<your-app-runner-url>/health` → **200**
+1. `GET https://<your-app-runner-url>/health` → **200** (JSON includes `smtp_configured` when SMTP env vars are present)
 2. `GET https://<your-app-runner-url>/` → JSON with `status: running` (if your root route is unchanged)
-3. Run the checklist in [GO_LIVE_SMOKE_CHECKLIST.md](../GO_LIVE_SMOKE_CHECKLIST.md) (login, OTP, upload, decrypt).
+3. Manually test login (OTP / demo inbox), upload, and decrypt in the app against that URL
 
 ---
 
