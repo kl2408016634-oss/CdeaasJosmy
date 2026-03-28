@@ -1,0 +1,15 @@
+# AWS App Runner Python 3.11: pre-run reinstalls deps into the runtime image (required for revised build).
+# In console: choose "Use a configuration file" and ensure source directory is / (repo root).
+version: 1.0
+runtime: python311
+build:
+  commands:
+    build:
+      - pip3 install --no-cache-dir -r requirements.txt
+run:
+  runtime-version: "3.11"
+  pre-run:
+    - pip3 install --no-cache-dir -r requirements.txt
+  command: python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+  network:
+    port: 8000
