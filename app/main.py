@@ -80,6 +80,16 @@ async def _startup_storage_warning():
             "[CDEaaS] AWS_BUCKET_NAME is not set in backend/.env — "
             "S3-backed routes (upload, download, delete) will return HTTP 503 until it and valid credentials are set."
         )
+    if is_smtp_configured():
+        if (os.environ.get("RESEND_API_KEY") or "").strip():
+            print("[CDEaaS] Email: Resend configured (RESEND_API_KEY).")
+        else:
+            print("[CDEaaS] Email: SMTP configured (SMTP_EMAIL + SMTP_PASSWORD).")
+    else:
+        print(
+            "[CDEaaS] Email: not configured — set RESEND_API_KEY (easiest on App Runner) or "
+            "SMTP_EMAIL + SMTP_PASSWORD. See docs/SMTP_APP_RUNNER.md"
+        )
 
 
 # CORS: local dev allows *; production set CDEAAS_CORS_ORIGINS=https://your-app.com,https://www.your-app.com
@@ -337,7 +347,7 @@ def health():
     return {
         "service": "CDEaaS",
         "status": "ok",
-        # True when SMTP_EMAIL and SMTP_PASSWORD are non-empty (no secrets returned). Use after App Runner env save.
+        # True when Resend API key or SMTP credentials are set (no secrets returned).
         "smtp_configured": is_smtp_configured(),
         "database_schema_ready": _DB_SCHEMA_READY,
     }

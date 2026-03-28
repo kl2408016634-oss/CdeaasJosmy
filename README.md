@@ -45,7 +45,7 @@ Browser will open **http://localhost:3000**. Login and API calls will work becau
 
 **Summary:** Run the backend first (port 8000), then the frontend (port 3000). Locally the API base URL defaults to `http://127.0.0.1:8000` (see `frontend/src/services/api.js`). For a production build, set `REACT_APP_API_URL` in `frontend/.env` before `npm run build` (see `frontend/.env.example`).
 
-**App Runner:** use [`apprunner.yaml`](apprunner.yaml) at repo root; set environment variables in the AWS console (see [`.env.example`](.env.example) for names). **`GET /health`** includes `smtp_configured` (`true` when `SMTP_EMAIL` and `SMTP_PASSWORD` are set).
+**App Runner:** use [`apprunner.yaml`](apprunner.yaml) at repo root (or set build/start in the console); set environment variables in the AWS console (see [`.env.example`](.env.example)). **`GET /health`** → `smtp_configured` is `true` when **`RESEND_API_KEY`** is set (Resend, recommended) or when **`SMTP_EMAIL`** + **`SMTP_PASSWORD`** are set (Gmail SMTP). Quick steps: [`docs/RESEND_QUICKSTART.md`](docs/RESEND_QUICKSTART.md).
 
 **Deploy (Neon + App Runner):** [`docs/DEPLOY_NEON_APP_RUNNER.md`](docs/DEPLOY_NEON_APP_RUNNER.md) · **Full AWS map:** [`DEPLOY_AWS.md`](DEPLOY_AWS.md).
 

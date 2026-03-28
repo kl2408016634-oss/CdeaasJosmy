@@ -34,7 +34,7 @@ from app.models.access_request import AccessRequest
 from app.models.notification import Notification
 from app.models.security_alert import SecurityAlertModel
 from app.audit.logger import log_event
-from app.services.email_service import send_otp_email, is_smtp_configured, get_smtp_credentials
+from app.services.email_service import send_otp_email, is_smtp_configured, send_plain_email
 from app.routes.otp import verify_otp_completed
 from app.models.otp_verification import OTP_ACTION_ACCESS_APPROVE, OTP_ACTION_REVOKE_ACCESS
 from app import s3_http
@@ -247,28 +247,15 @@ def _create_notification(db: Session, user_id: str, ntype: str, title: str, mess
 def _send_admin_email(recipient_email: str, subject: str, body_text: str):
     """
     Send an email notification for admin actions (file deletion, etc.).
-    Uses the same SMTP infrastructure as OTP emails.
-    Falls back silently if SMTP is not configured.
+    Uses Resend or SMTP (same as OTP). Returns False if not configured or send fails.
     """
     if not is_smtp_configured():
         return False
     try:
-        import smtplib
-        from email.mime.text import MIMEText
-        from email.mime.multipart import MIMEMultipart
-
-        smtp_email, smtp_password, smtp_server, smtp_port = get_smtp_credentials()
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = f"CDEaaS Admin <{smtp_email}>"
-        msg["To"] = recipient_email
-        msg.attach(MIMEText(body_text, "plain"))
-
-        with smtplib.SMTP(smtp_server, smtp_port) as server:
-            server.starttls()
-            server.login(smtp_email, smtp_password)
-            server.sendmail(smtp_email, recipient_email, msg.as_string())
-        return True
+        ok = send_plain_email(recipient_email, subject, body_text)
+        if not ok:
+            print(f"[EMAIL ERROR] Admin notification to {recipient_email}: send failed")
+        return ok
     except Exception as e:
         print(f"[EMAIL ERROR] Admin notification to {recipient_email}: {e}")
         return False
