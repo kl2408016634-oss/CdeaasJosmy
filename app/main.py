@@ -87,8 +87,8 @@ async def _startup_storage_warning():
             print("[CDEaaS] Email: SMTP configured (SMTP_EMAIL + SMTP_PASSWORD).")
     else:
         print(
-            "[CDEaaS] Email: not configured — set RESEND_API_KEY (easiest on App Runner) or "
-            "SMTP_EMAIL + SMTP_PASSWORD. See docs/SMTP_APP_RUNNER.md"
+            "[CDEaaS] Email: not configured — set RESEND_API_KEY or "
+            "SMTP_EMAIL + SMTP_PASSWORD. See docs/EMAIL_PRODUCTION.md"
         )
 
 

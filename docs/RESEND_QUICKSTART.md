@@ -23,15 +23,13 @@ Jika **tidak** set `RESEND_FROM`, backend guna `CDEaaS Security <onboarding@rese
 
 Restart backend → `GET http://127.0.0.1:8000/health` → `"smtp_configured": true`.
 
-## 3. AWS App Runner
+## 3. Production (contoh Render)
 
-1. Servis anda → **Configuration** → **Environment variables**.
-2. Tambah `RESEND_API_KEY` = `re_...` (satu baris, jangan commit ke Git).
-3. **Save** → tunggu deploy siap.
-4. Semak `/health` dan **CloudWatch logs**: cari `Email: Resend configured`.
+1. **Render** → servis Web → **Environment** → tambah `RESEND_API_KEY` = `re_...` (jangan commit ke Git).
+2. **Save** / redeploy → semak `/health` dan log: `Email: Resend configured`.
 
 ## 4. Nota
 
 - **Jangan** letak key dalam GitHub.
 - Jika `RESEND_API_KEY` diset, backend **utamakan Resend** (SMTP diabaikan untuk OTP).
-- Panduan penuh (SMTP alternatif): [`SMTP_APP_RUNNER.md`](SMTP_APP_RUNNER.md).
+- Panduan penuh: [`EMAIL_PRODUCTION.md`](EMAIL_PRODUCTION.md).

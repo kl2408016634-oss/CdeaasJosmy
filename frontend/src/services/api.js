@@ -13,13 +13,12 @@
 // Local default; production: set REACT_APP_API_URL in .env before `npm run build`
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000';
 
-(function warnIfInvalidAppRunnerBase() {
+(function warnIfInvalidApiBase() {
   try {
     const host = new URL(API_BASE_URL).hostname.toLowerCase();
     if (host === 'awsapprunner.com' || host === 'www.awsapprunner.com') {
       console.warn(
-        '[CDEaaS] REACT_APP_API_URL is wrong: use the full URL from AWS ' +
-        '(https://<id>.<region>.awsapprunner.com), not https://awsapprunner.com'
+        '[CDEaaS] REACT_APP_API_URL must be your full API hostname (e.g. xxx.onrender.com), not bare awsapprunner.com'
       );
     }
   } catch (_) {
