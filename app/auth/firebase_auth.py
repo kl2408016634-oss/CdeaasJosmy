@@ -17,13 +17,17 @@ How Firebase Auth works (for viva):
 5. If valid, request proceeds; if not, 401 Unauthorized
 """
 
-from fastapi import Depends, HTTPException, status, Request
+from typing import Optional
+
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+import json
 import os
 
 from app.database import get_db
 from app.models.user import User
+from app.auth.session_jwt import try_decode_session_token, normalize_bearer_token
 
 # DEV_MODE: When True, skip Firebase token verification and use mock auth
 # Set to False in production when Firebase credentials are configured
@@ -34,23 +38,29 @@ firebase_auth_module = None
 if not DEV_MODE:
     import firebase_admin
     from firebase_admin import auth as firebase_auth_module, credentials
-    cred_path = os.getenv("FIREBASE_CREDENTIALS", "firebase-credentials.json")
+    cred_raw = os.getenv("FIREBASE_CREDENTIALS", "firebase-credentials.json")
     if not firebase_admin._apps:
         try:
-            cred = credentials.Certificate(cred_path)
+            if cred_raw.strip().startswith("{"):
+                cred = credentials.Certificate(json.loads(cred_raw))
+            else:
+                cred = credentials.Certificate(cred_raw)
             firebase_admin.initialize_app(cred)
         except Exception:
             print("WARNING: Firebase credentials not found.")
 else:
     print("DEV MODE: Firebase auth is mocked. Set DEV_MODE=false for production.")
 
-# Security scheme for Swagger UI
-bearer_scheme = HTTPBearer()
+# auto_error=False: enforce Bearer in this dependency so responses stay 401 + WWW-Authenticate (not HTTPBearer's early reject).
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _www_bearer() -> dict:
+    return {"WWW-Authenticate": "Bearer"}
 
 
 async def get_current_user(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     """
@@ -65,7 +75,40 @@ async def get_current_user(
 
     In DEV_MODE: Skips Firebase verification and looks up user by token prefix.
     """
-    token = credentials.credentials
+    if not credentials:
+        token = ""
+    elif (credentials.scheme or "").lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication scheme.",
+            headers=_www_bearer(),
+        )
+    else:
+        token = normalize_bearer_token(credentials.credentials or "")
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers=_www_bearer(),
+        )
+
+    payload = try_decode_session_token(token)
+    if payload is not None:
+        uid_val = payload.get("sub")
+        uid_str = str(uid_val).strip() if uid_val is not None else ""
+        if not uid_str:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid session.",
+            )
+        user = db.query(User).filter(User.id == uid_str).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found. Please sign in again.",
+            )
+        return user
 
     if DEV_MODE:
         # Development mode: extract email from mock token

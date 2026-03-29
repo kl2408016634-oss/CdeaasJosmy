@@ -33,7 +33,20 @@ import UserSettingsPage from './pages/UserSettingsPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 
 // Services
-import { getCurrentUser, logoutUser, getPendingAccessCount, getUnreadNotificationCount, getNotifications, markNotificationRead, markAllNotificationsRead, deleteNotification, clearAllNotifications, getNewAlertCount } from './services/api';
+import {
+  getCurrentUser,
+  logoutUser,
+  getPendingAccessCount,
+  getUnreadNotificationCount,
+  getNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  deleteNotification,
+  clearAllNotifications,
+  getNewAlertCount,
+  AUTH_TOKEN_STORAGE_KEY,
+  normalizeSessionToken,
+} from './services/api';
 
 // Styles
 import './App.css';
@@ -317,7 +330,14 @@ function App() {
   }, [isAuthenticated, resetActivity, settings.sessionTimeout]);
 
   const handleLogin = (userData, token) => {
-    localStorage.setItem('firebaseToken', token);
+    const tok = normalizeSessionToken(token);
+    if (tok) {
+      try {
+        localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, tok);
+      } catch {
+        /* private mode / blocked storage */
+      }
+    }
     setUser(userData);
     setIsAuthenticated(true);
     setCurrentPage('dashboard');
@@ -337,7 +357,11 @@ function App() {
     } catch {
       // If the call fails (e.g., token already invalid), proceed with local cleanup
     }
-    localStorage.removeItem('firebaseToken');
+    try {
+      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
     setUser(null);
     setIsAuthenticated(false);
     setCurrentPage('dashboard');

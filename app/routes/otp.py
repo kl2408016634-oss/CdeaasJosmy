@@ -38,7 +38,7 @@ from app.models.otp_verification import (
 from app.models.simulated_email import SimulatedEmail
 from app.models.security_alert import SecurityAlertModel
 from app.audit.logger import log_event
-from app.services.email_service import send_otp_email, is_smtp_configured
+from app.services.email_service import send_otp_email, is_smtp_configured, OtpEmailSendError
 
 router = APIRouter()
 
@@ -285,6 +285,28 @@ def request_otp(
     otp_code = generate_otp()
     otp_hashed = hash_otp(otp_code)
 
+    if not is_smtp_configured():
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Email is not configured. Set RESEND_API_KEY or SMTP_EMAIL (or SMTP_USER) "
+                "with SMTP_PASSWORD to receive verification codes."
+            ),
+        )
+
+    try:
+        send_otp_email(
+            recipient_email=current_user.email,
+            otp_code=otp_code,
+            filename=file.original_filename,
+            expires_minutes=OTP_EXPIRY_MINUTES,
+        )
+    except OtpEmailSendError:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not send verification email. Check server logs and email provider settings.",
+        )
+
     otp_record = OTPVerification(
         id=str(uuid.uuid4()),
         user_id=current_user.id,
@@ -296,21 +318,9 @@ def request_otp(
         is_used=False,
     )
     db.add(otp_record)
-    # No intermediate commit — batched below with sim_email + audit log.
+    # Batched below with sim_email + audit log (single commit via log_event).
 
-    # Send OTP via real email (SMTP)
-    # NOTE (dev performance): SMTP connection to Gmail adds ~1-3 s latency per
-    # OTP request on Windows.  This is expected and unavoidable without an async
-    # mail queue, which is outside FYP scope.  The simulated inbox provides an
-    # instant fallback when SMTP is unreachable.
-    email_sent = send_otp_email(
-        recipient_email=current_user.email,
-        otp_code=otp_code,
-        filename=file.original_filename,
-        expires_minutes=OTP_EXPIRY_MINUTES,
-    )
-
-    # Also store in simulated inbox (backup for demo)
+    # Mirror to in-app inbox (SimulatedEmail) for file OTP flow (optional UX backup).
     sim_email = SimulatedEmail(
         id=str(uuid.uuid4()),
         user_id=current_user.id,
@@ -341,13 +351,8 @@ def request_otp(
         user_agent=request.headers.get("user-agent"),
     )
 
-    if email_sent:
-        msg = f"Verification code sent to {current_user.email}. Check your email!"
-    else:
-        msg = "Verification code ready. Check your Email Inbox in the app."
-
     return OTPResponse(
-        message=msg,
+        message=f"Verification code sent to {current_user.email}. Check your email inbox (and spam folder).",
         expires_in_minutes=OTP_EXPIRY_MINUTES,
     )
 

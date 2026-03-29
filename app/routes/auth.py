@@ -3,7 +3,7 @@ Authentication Routes
 
 Security Design Notes:
 - /register creates a user with a hashed password (bcrypt)
-- /login verifies email + password, returns a mock token for dev mode
+- /login uses email OTP then JWT; /register returns JWT
 - Every login/register is audit-logged with IP address for forensic tracking
 - Passwords are NEVER stored in plaintext — only bcrypt hashes
 """
@@ -14,7 +14,6 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timedelta
 import uuid
-import time
 import secrets
 
 import bcrypt as _bcrypt
@@ -41,8 +40,8 @@ from app.routes.otp import (
     OTP_LOCKOUT_MINUTES,
     check_otp_rate_limit,
 )
-from app.services.email_service import send_otp_email
-from app.models.simulated_email import SimulatedEmail
+from app.services.email_service import send_otp_email, is_smtp_configured, OtpEmailSendError
+from app.auth.session_jwt import create_session_token
 
 router = APIRouter()
 
@@ -97,7 +96,7 @@ def register_user(
     1. User enters email, password, display name on frontend
     2. Backend hashes the password with bcrypt
     3. Creates a local user record with 'user' role
-    4. Returns a mock token + user data
+    4. Returns a signed session JWT + user data
 
     Security: Default role is always 'user'. Admin role is assigned
     manually in the database (not through any API endpoint).
@@ -145,8 +144,7 @@ def register_user(
         user_agent=request.headers.get("user-agent"),
     )
 
-    # Generate a mock token (same format the frontend/firebase_auth.py expects)
-    token = f"mock-firebase-token-{new_user.email}-{int(time.time())}"
+    token = create_session_token(new_user)
 
     return {
         "token": token,
@@ -173,56 +171,6 @@ def login_get_help():
     }
 
 
-@router.get("/login-sim-email")
-def get_login_simulated_email(
-    login_token: str = "",
-    db: Session = Depends(get_db),
-):
-    """
-    Pending login only: return the simulated inbox message for this OTP (no Bearer token).
-    Anyone with the login_token from POST /auth/login can read it — same gate as /auth/verify-login.
-    """
-    if not login_token or len(login_token) < 16:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="login_token query parameter is required",
-        )
-    otp = (
-        db.query(OTPVerification)
-        .filter(
-            OTPVerification.login_token == login_token,
-            OTPVerification.is_used == False,
-            OTPVerification.action_type == OTP_ACTION_LOGIN,
-        )
-        .first()
-    )
-    if not otp:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invalid or unknown login session",
-        )
-    if otp.expires_at < datetime.utcnow():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Login session expired",
-        )
-    sim = (
-        db.query(SimulatedEmail)
-        .filter(
-            SimulatedEmail.user_id == otp.user_id,
-            SimulatedEmail.created_at >= otp.created_at - timedelta(seconds=10),
-        )
-        .order_by(SimulatedEmail.created_at.desc())
-        .first()
-    )
-    if not sim:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No simulated message for this session yet",
-        )
-    return {"subject": sim.subject, "body": sim.body}
-
-
 @router.post("/login")
 def login_user(
     request_data: LoginRequest,
@@ -235,7 +183,7 @@ def login_user(
     Flow:
     1. Find user by email
     2. Verify password against stored bcrypt hash
-    3. Return mock token + user data on success
+    3. Email OTP step-up, then JWT session token after verify-login
     4. Return 401 on failure
 
     Security: Password is verified using bcrypt (constant-time comparison).
@@ -333,10 +281,32 @@ def login_user(
             detail=f"Too many failed attempts. Please wait {OTP_LOCKOUT_MINUTES} minutes.",
         )
 
-    # Create OTP for login (tied to user_id, no file_id; 5 min expiry; hashed only)
+    if not is_smtp_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Login verification email is not configured. Set RESEND_API_KEY or "
+                "SMTP_EMAIL (or SMTP_USER) with SMTP_PASSWORD on the server."
+            ),
+        )
+
     otp_code = generate_otp()
     otp_hashed = hash_otp(otp_code)
     login_token = secrets.token_hex(32)
+
+    try:
+        send_otp_email(
+            recipient_email=user.email,
+            otp_code=otp_code,
+            filename="Login",
+            expires_minutes=OTP_EXPIRY_MINUTES,
+        )
+    except OtpEmailSendError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not send verification email. Check server logs and email provider settings.",
+        )
+
     otp_record = OTPVerification(
         id=str(uuid.uuid4()),
         user_id=user.id,
@@ -350,32 +320,7 @@ def login_user(
     )
     db.add(otp_record)
 
-    # Send OTP via email (real SMTP); false if not configured or send failed
-    email_sent = send_otp_email(
-        recipient_email=user.email,
-        otp_code=otp_code,
-        filename="Login",
-        expires_minutes=OTP_EXPIRY_MINUTES,
-    )
-
-    # Also store in simulated inbox (in-app backup for demo)
-    sim_email = SimulatedEmail(
-        id=str(uuid.uuid4()),
-        user_id=user.id,
-        recipient_email=user.email,
-        subject="CDEaaS Security - Your Verification Code",
-        body=(
-            f"Your one-time verification code is:\n\n"
-            f"    {otp_code}\n\n"
-            f"This code expires in {OTP_EXPIRY_MINUTES} minutes.\n"
-            f"Action: Login\n\n"
-            f"If you did not request this code, please ignore this email "
-            f"and secure your account immediately."
-        ),
-    )
-    db.add(sim_email)
-
-    # Audit: OTP generated for login (commits otp_record + sim_email + audit)
+    # Audit: OTP generated for login (commits otp_record + audit)
     log_event(
         db=db,
         user_id=user.id,
@@ -388,13 +333,11 @@ def login_user(
         user_agent=request.headers.get("user-agent"),
     )
 
-    # Return step-up requirement; frontend shows OTP input and calls POST /auth/verify-login
     return {
         "step": "otp_required",
         "login_token": login_token,
         "expires_in_minutes": OTP_EXPIRY_MINUTES,
-        "message": "Check your email for the verification code.",
-        "email_sent": email_sent,
+        "message": "A verification code was sent to your email. Check your inbox and spam folder.",
     }
 
 
@@ -479,7 +422,7 @@ def verify_login_otp(
         user_agent=request.headers.get("user-agent"),
     )
 
-    token = f"mock-firebase-token-{user.email}-{int(time.time())}"
+    token = create_session_token(user)
     return {
         "token": token,
         "user": {

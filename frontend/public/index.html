@@ -18,6 +18,33 @@
     </style>
 </head>
 <body>
+    <!-- Runs before the React bundle: ensures API never defaults to this page origin (:3000) on local dev. -->
+    <script>
+      (function () {
+        try {
+          var h = location.hostname;
+          var localDev =
+            h === 'localhost' ||
+            h === '127.0.0.1' ||
+            /^192\.168\.\d{1,3}\.\d{1,3}$/.test(h) ||
+            /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h);
+          if (localDev) {
+            window.__CDEAA_API_URL_OVERRIDE__ =
+              window.__CDEAA_API_URL_OVERRIDE__ || 'http://127.0.0.1:8000';
+          }
+        } catch (e) {}
+      })();
+      /* localhost and 127.0.0.1 use separate localStorage; pick one host for dev so sessions persist. */
+      (function () {
+        try {
+          if (location.hostname === '127.0.0.1' && location.port === '3000') {
+            var u = new URL(location.href);
+            u.hostname = 'localhost';
+            location.replace(u.toString());
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
 </body>
 </html>

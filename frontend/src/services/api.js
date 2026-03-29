@@ -10,51 +10,178 @@
  * - File content is encrypted client-side BEFORE being sent to the backend
  */
 
-// Local default; production: set REACT_APP_API_URL in .env before `npm run build`
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000';
+/**
+ * FastAPI base URL — always absolute (never relative paths like /auth/me on :3000).
+ * Resolved on each request via getApiBaseUrl(): (1) window.__CDEAA_API_URL_OVERRIDE__
+ * from public/index.html on local dev hosts, (2) REACT_APP_API_URL, (3) default :8000.
+ */
+let __CDEAA_API_BASE_SOURCE = 'default';
 
-(function warnIfInvalidApiBase() {
+function resolveApiBaseUrl() {
+  if (typeof window !== 'undefined') {
+    const ov = window.__CDEAA_API_URL_OVERRIDE__;
+    if (ov != null && String(ov).trim() !== '') {
+      const o = String(ov)
+        .replace(/\r/g, '')
+        .trim()
+        .replace(/\/$/, '');
+      if (/^https?:\/\//i.test(o)) {
+        __CDEAA_API_BASE_SOURCE = 'runtime-override(index.html)';
+        return o;
+      }
+    }
+  }
+  const raw = String(process.env.REACT_APP_API_URL ?? '')
+    .replace(/\r/g, '')
+    .trim()
+    .replace(/\/$/, '');
+  if (raw) {
+    __CDEAA_API_BASE_SOURCE = 'REACT_APP_API_URL';
+    return raw;
+  }
+  __CDEAA_API_BASE_SOURCE = 'default';
+  return 'http://127.0.0.1:8000';
+}
+
+/**
+ * Current API base — resolved on every call so requests never use a stale :3000 URL
+ * if `window.__CDEAA_API_URL_OVERRIDE__` appears after the first module evaluation.
+ */
+export function getApiBaseUrl() {
+  return resolveApiBaseUrl();
+}
+
+(function validateApiBaseUrl() {
+  const base = getApiBaseUrl();
   try {
-    const host = new URL(API_BASE_URL).hostname.toLowerCase();
+    const u = new URL(base);
+    const host = u.hostname.toLowerCase();
     if (host === 'awsapprunner.com' || host === 'www.awsapprunner.com') {
       console.warn(
         '[CDEaaS] REACT_APP_API_URL must be your full API hostname (e.g. xxx.onrender.com), not bare awsapprunner.com'
       );
     }
-  } catch (_) {
-    /* ignore bad URL */
+  } catch {
+    console.error('[CDEaaS] Invalid REACT_APP_API_URL — must be absolute, e.g. http://127.0.0.1:8000. Got:', base);
+  }
+  if (typeof window !== 'undefined') {
+    // Both names documented for console checks (docs vary on trailing underscores).
+    window.__CDEAA_API_BASE__ = base;
+    window.__CDEAA_API_BASE = base;
+    if (process.env.NODE_ENV === 'development') {
+      console.info(
+        '[CDEaaS] API requests go to:',
+        base,
+        '| source:',
+        __CDEAA_API_BASE_SOURCE,
+        '| build-time REACT_APP_API_URL:',
+        JSON.stringify(process.env.REACT_APP_API_URL ?? '')
+      );
+      console.info('[CDEaaS] Console check:', 'window.__CDEAA_API_BASE__ or window.__CDEAA_API_BASE ===', JSON.stringify(base));
+      const bad = typeof window.location.origin === 'string' && base.startsWith(window.location.origin);
+      if (bad) {
+        console.error(
+          '[CDEaaS] REACT_APP_API_URL matches the React dev server origin — API calls would hit :3000 and return HTML. Set REACT_APP_API_URL=http://127.0.0.1:8000 and restart npm.'
+        );
+      }
+    }
   }
 })();
+
+if (process.env.NODE_ENV === 'development' && !/^https?:\/\//i.test(getApiBaseUrl())) {
+  console.error(
+    '[CDEaaS] REACT_APP_API_URL must start with http:// or https:// — relative URLs hit the React dev server and return HTML.'
+  );
+}
+
+const TOKEN_KEY = 'firebaseToken';
+
+/** Single key for session JWT — import this from pages to avoid typos vs localStorage. */
+export const AUTH_TOKEN_STORAGE_KEY = TOKEN_KEY;
+
+/** Compact token string (same rules as backend normalize_bearer_token). */
+export function normalizeSessionToken(raw) {
+  const s = raw == null ? '' : String(raw);
+  return s.trim().split(/\s+/).join('');
+}
+
+/** Session JWT from localStorage. */
+function getStoredAuthToken() {
+  try {
+    const t = localStorage.getItem(TOKEN_KEY);
+    return t ? normalizeSessionToken(t) : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Merge caller headers then force Bearer last so Authorization is never dropped by spread order. */
+function mergeAuthHeaders(extraHeaders, token) {
+  const h = { ...(extraHeaders || {}) };
+  if (token) {
+    h.Authorization = `Bearer ${token}`;
+  }
+  return h;
+}
+
+function debugLogAuth(endpoint, token) {
+  if (process.env.NODE_ENV !== 'development') return;
+  const len = token ? token.length : 0;
+  if (!len) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    console.warn(
+      '[CDEaaS] API request without token:',
+      endpoint,
+      '| key:',
+      TOKEN_KEY,
+      '| app origin:',
+      origin,
+      '| Tip: login on http://localhost:3000 vs http://127.0.0.1:3000 uses different localStorage — pick one URL.'
+    );
+  } else {
+    console.debug('[CDEaaS] API', endpoint, 'Bearer len=', len);
+  }
+}
+
+/** Thin wrapper around fetch (same signature as the global). */
+async function _fetchApi(url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    throw err;
+  }
+}
 
 /**
  * Helper: Make an authenticated API request.
  * Automatically attaches the Firebase token from localStorage.
  */
 async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem('firebaseToken');
+  const token = getStoredAuthToken();
+  debugLogAuth(endpoint, token);
 
-  const headers = {
-    ...options.headers,
-  };
-
-  // Add auth header if token exists
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  const headers = mergeAuthHeaders(options.headers, token);
 
   // Add JSON content type only when there's a body that isn't FormData
   if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await _fetchApi(`${getApiBaseUrl()}${endpoint}`, {
     ...options,
     headers,
   });
 
   if (response.status === 401) {
-    localStorage.removeItem('firebaseToken');
-    window.dispatchEvent(new Event('auth:unauthorized'));
+    // Only clear session if this request actually sent a token (avoid wiping on bugs/mis-ordered calls)
+    if (token) {
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+      } catch {
+        /* ignore */
+      }
+      window.dispatchEvent(new Event('auth:unauthorized'));
+    }
     const error = await response.json().catch(() => ({ detail: 'Unauthorized' }));
     throw new Error(error.detail || 'Unauthorized');
   }
@@ -76,15 +203,20 @@ async function apiRequest(endpoint, options = {}) {
  * so the app can clear the token without throwing (avoids console noise on load).
  */
 export async function getCurrentUser() {
-  const token = localStorage.getItem('firebaseToken');
+  const token = getStoredAuthToken();
   if (!token) return null;
 
-  const response = await fetch(`${API_BASE_URL}/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
+  debugLogAuth('/auth/me', token);
+  const response = await _fetchApi(`${getApiBaseUrl()}/auth/me`, {
+    headers: mergeAuthHeaders(null, token),
   });
 
   if (response.status === 401) {
-    localStorage.removeItem('firebaseToken');
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* ignore */
+    }
     return null;
   }
 
@@ -109,13 +241,13 @@ export async function logoutUser() {
  * Login with email and password (step 1 of 2).
  *
  * Returns EITHER:
- *   { step: "otp_required", login_token, expires_in_minutes, message, email_sent? }
- *   — password correct; email_sent false if SMTP failed; call verifyLoginOTP() next
+ *   { step: "otp_required", login_token, expires_in_minutes, message }
+ *   — password correct; OTP emailed; call verifyLoginOTP() next
  *
  * Throws on failure (wrong password, suspended, etc.).
  */
 export async function loginUser(email, password) {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  const response = await _fetchApi(`${getApiBaseUrl()}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -130,28 +262,13 @@ export async function loginUser(email, password) {
 }
 
 /**
- * While on login OTP step (before Bearer token): fetch simulated inbox body using login_token.
- */
-export async function fetchLoginSimulatedEmail(loginToken) {
-  const q = new URLSearchParams({ login_token: loginToken });
-  const response = await fetch(`${API_BASE_URL}/auth/login-sim-email?${q.toString()}`, {
-    method: 'GET',
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Could not load demo inbox' }));
-    throw new Error(error.detail || `HTTP ${response.status}`);
-  }
-  return response.json();
-}
-
-/**
  * Verify login OTP (step 2 of 2).
  *
  * Called after loginUser() returns { step: "otp_required" }.
  * Returns { token, user } on success, throws on failure.
  */
 export async function verifyLoginOTP(loginToken, otpCode) {
-  const response = await fetch(`${API_BASE_URL}/auth/verify-login`, {
+  const response = await _fetchApi(`${getApiBaseUrl()}/auth/verify-login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ login_token: loginToken, otp_code: otpCode }),
@@ -170,7 +287,7 @@ export async function verifyLoginOTP(loginToken, otpCode) {
  * Returns { token, user } on success, throws on failure.
  */
 export async function registerUser(email, password, displayName) {
-  const response = await fetch(`${API_BASE_URL}/auth/register`, {
+  const response = await _fetchApi(`${getApiBaseUrl()}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -257,9 +374,13 @@ export async function cancelOwnScheduledDelete(fileId) {
  * Client must decrypt this locally using the encryption password.
  */
 export async function downloadEncryptedFile(fileId) {
-  const token = localStorage.getItem('firebaseToken');
-  const response = await fetch(`${API_BASE_URL}/files/${fileId}/download`, {
-    headers: { 'Authorization': `Bearer ${token}` },
+  const token = getStoredAuthToken();
+  debugLogAuth(`/files/${fileId}/download`, token);
+  if (!token) {
+    throw new Error('Not authenticated. Sign in again.');
+  }
+  const response = await _fetchApi(`${getApiBaseUrl()}/files/${fileId}/download`, {
+    headers: mergeAuthHeaders(null, token),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ detail: 'Failed to download encrypted file' }));
@@ -418,9 +539,13 @@ export async function rejectAccessRequest(requestId) {
  * Returns the raw encrypted ArrayBuffer for client-side decryption.
  */
 export async function downloadApprovedFile(fileId) {
-  const token = localStorage.getItem('firebaseToken');
-  const response = await fetch(`${API_BASE_URL}/access/download/${fileId}`, {
-    headers: { 'Authorization': `Bearer ${token}` },
+  const token = getStoredAuthToken();
+  debugLogAuth(`/access/download/${fileId}`, token);
+  if (!token) {
+    throw new Error('Not authenticated. Sign in again.');
+  }
+  const response = await _fetchApi(`${getApiBaseUrl()}/access/download/${fileId}`, {
+    headers: mergeAuthHeaders(null, token),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ detail: 'Download failed' }));
@@ -528,9 +653,13 @@ export async function exportAuditLogsCsv(eventType = null, userId = null, resour
   if (startDate) params.append('start_date', startDate);
   if (endDate) params.append('end_date', endDate);
   const queryString = params.toString() ? `?${params.toString()}` : '';
-  const token = localStorage.getItem('firebaseToken');
-  const res = await fetch(`${API_BASE_URL}/admin/audit-logs/export${queryString}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const token = getStoredAuthToken();
+  debugLogAuth('/admin/audit-logs/export', token);
+  if (!token) {
+    throw new Error('Not authenticated. Sign in again.');
+  }
+  const res = await _fetchApi(`${getApiBaseUrl()}/admin/audit-logs/export${queryString}`, {
+    headers: mergeAuthHeaders(null, token),
   });
   if (!res.ok) throw new Error('Export failed');
   return res.blob();

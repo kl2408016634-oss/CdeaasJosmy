@@ -9,7 +9,23 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { loginUser, registerUser, verifyLoginOTP, fetchLoginSimulatedEmail } from '../services/api';
+import {
+  loginUser,
+  registerUser,
+  verifyLoginOTP,
+  AUTH_TOKEN_STORAGE_KEY,
+  normalizeSessionToken,
+} from '../services/api';
+
+function requireSessionToken(result, label) {
+  const tok = normalizeSessionToken(result?.token);
+  if (!tok) {
+    throw new Error(
+      `${label}: no token in response. Check backend JSON (expected { token, user }).`
+    );
+  }
+  return tok;
+}
 
 function LoginPage({ onLogin, sessionExpired }) {
   const [email, setEmail] = useState('');
@@ -25,8 +41,6 @@ function LoginPage({ onLogin, sessionExpired }) {
   const [loginToken, setLoginToken] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpMessage, setOtpMessage] = useState('');
-  const [simDemoBody, setSimDemoBody] = useState('');
-  const [simDemoLoading, setSimDemoLoading] = useState(false);
   const otpInputRef = useRef(null);
 
   // Auto-focus OTP input when step changes
@@ -44,27 +58,23 @@ function LoginPage({ onLogin, sessionExpired }) {
     try {
       if (isSignup) {
         const result = await registerUser(email, password, displayName);
-        localStorage.setItem('firebaseToken', result.token);
-        onLogin(result.user, result.token);
+        const tok = requireSessionToken(result, 'Register');
+        localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, tok);
+        onLogin(result.user, tok);
       } else {
         const result = await loginUser(email, password);
         if (result.step === 'otp_required') {
-          // Step-up: OTP generated; real email may or may not send (SMTP); demo inbox always available
           setLoginToken(result.login_token);
-          const baseMsg = result.message || 'Check your email for the verification code.';
-          const hint =
-            result.email_sent === false
-              ? ' Real email was not sent (check server SMTP or spam). You can retrieve the code with the demo button below.'
-              : '';
-          setOtpMessage(baseMsg + hint);
-          setSimDemoBody('');
+          setOtpMessage(
+            result.message || 'A verification code was sent to your email. Check your inbox and spam folder.'
+          );
           setOtpStep(true);
           setLoading(false);
           return;
         }
-        // Fallback: if backend ever returns token directly (shouldn't happen now)
-        localStorage.setItem('firebaseToken', result.token);
-        onLogin(result.user, result.token);
+        const tok = requireSessionToken(result, 'Login');
+        localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, tok);
+        onLogin(result.user, tok);
       }
     } catch (err) {
       setError(err.message || 'Authentication failed');
@@ -80,8 +90,9 @@ function LoginPage({ onLogin, sessionExpired }) {
 
     try {
       const result = await verifyLoginOTP(loginToken, otpCode);
-      localStorage.setItem('firebaseToken', result.token);
-      onLogin(result.user, result.token);
+      const tok = requireSessionToken(result, 'Verify login');
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, tok);
+      onLogin(result.user, tok);
     } catch (err) {
       setError(err.message || 'Verification failed');
     } finally {
@@ -94,22 +105,7 @@ function LoginPage({ onLogin, sessionExpired }) {
     setLoginToken('');
     setOtpCode('');
     setOtpMessage('');
-    setSimDemoBody('');
     setError('');
-  };
-
-  const handleDemoInbox = async () => {
-    if (!loginToken) return;
-    setError('');
-    setSimDemoLoading(true);
-    try {
-      const data = await fetchLoginSimulatedEmail(loginToken);
-      setSimDemoBody(data.body || '');
-    } catch (err) {
-      setError(err.message || 'Could not load demo inbox');
-    } finally {
-      setSimDemoLoading(false);
-    }
   };
 
   return (
@@ -219,39 +215,6 @@ function LoginPage({ onLogin, sessionExpired }) {
                 </button>
               </form>
 
-              <button
-                type="button"
-                onClick={handleDemoInbox}
-                disabled={simDemoLoading || !loginToken}
-                style={{
-                  ...styles.submitBtn,
-                  marginTop: 12,
-                  background: 'linear-gradient(135deg, #475569 0%, #334155 100%)',
-                  boxShadow: 'none',
-                }}
-                className="hover-action-btn"
-              >
-                {simDemoLoading ? 'Loading…' : 'Get code (demo inbox — FYP)'}
-              </button>
-              {simDemoBody ? (
-                <pre
-                  style={{
-                    marginTop: 12,
-                    padding: 12,
-                    borderRadius: 8,
-                    background: 'rgba(15,23,42,0.55)',
-                    color: '#e2e8f0',
-                    fontSize: 12,
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    maxHeight: 180,
-                    overflow: 'auto',
-                  }}
-                >
-                  {simDemoBody}
-                </pre>
-              ) : null}
-
               <p style={styles.switchText}>
                 <button type="button" className="saas-back-btn" onClick={handleBackToLogin} style={{ marginTop: 8 }}>
                   <span className="saas-back-btn__icon" aria-hidden>
@@ -269,7 +232,7 @@ function LoginPage({ onLogin, sessionExpired }) {
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
                 <span>
-                  A 6-digit code applies to <strong>{email}</strong> (5 min). Check real email and spam, or use <strong>Get code (demo inbox)</strong> above — the normal Email Inbox page only works after you sign in.
+                  A 6-digit code applies to <strong>{email}</strong> (about 5 minutes). Use the code from your email.
                 </span>
               </div>
             </div>

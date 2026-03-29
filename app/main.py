@@ -30,13 +30,19 @@ security architecture that would be masked by production infrastructure
 from typing import Dict, List, Optional
 import os
 
-_BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+# Folder with app/, venv/, .env (README: cd CDEaaS\CDEaaS — NOT the parent CDEaaS only).
+_BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 try:
     from dotenv import load_dotenv
 
-    load_dotenv(os.path.join(_BACKEND_ROOT, ".env"))
+    _env_primary = os.path.join(_BACKEND_ROOT, ".env")
+    load_dotenv(_env_primary)
+    # Optional: older layout had .env one level up — fill only keys not set by primary file.
+    _env_alt = os.path.abspath(os.path.join(_BACKEND_ROOT, "..", ".env"))
+    if os.path.isfile(_env_alt) and os.path.abspath(_env_alt) != os.path.abspath(_env_primary):
+        load_dotenv(_env_alt, override=False)
 except ImportError:
-    pass
+    _env_primary = os.path.join(_BACKEND_ROOT, ".env")
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -58,10 +64,17 @@ app = FastAPI(
 
 def _load_cors_allowlist() -> Optional[List[str]]:
     """If unset or empty, allow all origins (local dev). If set, comma-separated exact origins."""
+    if os.getenv("CDEAAS_CORS_ALLOW_ALL", "").lower() in ("1", "true", "yes"):
+        return None
     raw = (os.getenv("CDEAAS_CORS_ORIGINS") or "").strip()
     if not raw:
         return None
-    return [o.strip() for o in raw.split(",") if o.strip()]
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    # When allowlist is set, browsers on the React dev server still use http://localhost:3000 — add if missing.
+    for dev_o in ("http://localhost:3000", "http://127.0.0.1:3000"):
+        if dev_o not in origins:
+            origins.append(dev_o)
+    return origins
 
 
 CORS_ALLOWLIST = _load_cors_allowlist()
@@ -90,6 +103,8 @@ async def _startup_storage_warning():
             "[CDEaaS] Email: not configured — set RESEND_API_KEY or "
             "SMTP_EMAIL + SMTP_PASSWORD. See docs/EMAIL_PRODUCTION.md"
         )
+    if os.getenv("CDEAAS_CORS_ALLOW_ALL", "").lower() in ("1", "true", "yes"):
+        print("[CDEaaS] CORS: CDEAAS_CORS_ALLOW_ALL is set — allow_origins=* (debug only; unset for production).")
 
 
 # CORS: local dev allows *; production set CDEAAS_CORS_ORIGINS=https://your-app.com,https://www.your-app.com

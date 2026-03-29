@@ -24,20 +24,31 @@ _missing_email_logged = False
 RESEND_API_URL = "https://api.resend.com/emails"
 
 
+class OtpEmailSendError(RuntimeError):
+    """Raised when OTP email is configured but the provider rejects or network fails."""
+
+
+
+
 def _resend_configured() -> bool:
     return bool((os.environ.get("RESEND_API_KEY") or "").strip())
 
 
 def get_smtp_credentials():
     """Read SMTP settings from the environment at call time (works on App Runner / PaaS)."""
-    email = os.environ.get("SMTP_EMAIL", "").strip()
+    email = (os.environ.get("SMTP_EMAIL") or os.environ.get("SMTP_USER") or "").strip()
     password = os.environ.get("SMTP_PASSWORD", "").strip()
-    server = os.environ.get("SMTP_SERVER", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    server = (os.environ.get("SMTP_HOST") or os.environ.get("SMTP_SERVER", "smtp.gmail.com")).strip() or "smtp.gmail.com"
     try:
         port = int(os.environ.get("SMTP_PORT", "587") or "587")
     except ValueError:
         port = 587
     return email, password, server, port
+
+
+def smtp_from_address() -> str:
+    """From header for SMTP: EMAIL_FROM if set, else SMTP login address."""
+    return (os.environ.get("EMAIL_FROM") or os.environ.get("SMTP_FROM") or "").strip()
 
 
 def _smtp_configured() -> bool:
@@ -83,10 +94,10 @@ def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read()
             if 200 <= resp.status < 300:
                 return True
-            body = resp.read().decode("utf-8", errors="replace")
-            print(f"[EMAIL ERROR] Resend HTTP {resp.status}: {body[:500]}")
+            print(f"[EMAIL ERROR] Resend HTTP {resp.status}: {body.decode('utf-8', errors='replace')[:500]}")
             return False
     except urllib.error.HTTPError as e:
         err = e.read().decode("utf-8", errors="replace") if e.fp else str(e)
@@ -112,9 +123,9 @@ def _send_via_smtp(
     msg["Subject"] = subject
     msg["From"] = from_display
     msg["To"] = recipient_email
-    msg.attach(MIMEText(text_body, "plain"))
+    msg.attach(MIMEText(text_body, "plain", "utf-8"))
     if html_body:
-        msg.attach(MIMEText(html_body, "html"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     if smtp_port == 465:
         with smtplib.SMTP_SSL(smtp_server, smtp_port) as server:
@@ -186,23 +197,36 @@ def send_otp_email(recipient_email, otp_code, filename, expires_minutes):
         ok = _send_via_resend(recipient_email, subject, text_body, html_body)
         if ok:
             print(f"[EMAIL] OTP sent to {recipient_email} (Resend)")
-        return ok
+            return True
+        print("[EMAIL] Resend did not accept the message; see [EMAIL ERROR] logs above.")
+        if not _smtp_configured():
+            raise OtpEmailSendError(
+                "Resend rejected or failed the send. Fix RESEND_API_KEY / RESEND_FROM / domain, "
+                "or set SMTP_EMAIL + SMTP_PASSWORD as a fallback."
+            )
+        print("[EMAIL] Trying SMTP fallback after Resend failure.")
 
     if not _smtp_configured():
         if not _missing_email_logged:
             print(
-                "[EMAIL] Email not configured: set RESEND_API_KEY or SMTP_EMAIL + SMTP_PASSWORD. "
-                "OTP still available via simulated inbox in the app."
+                "[EMAIL] Email not configured: set RESEND_API_KEY or SMTP_EMAIL/SMTP_USER + SMTP_PASSWORD."
             )
             _missing_email_logged = True
         return False
 
     try:
         smtp_email, _, _, _ = get_smtp_credentials()
-        from_display = f"CDEaaS Security <{smtp_email}>"
+        from_raw = smtp_from_address()
+        display_addr = from_raw if from_raw else smtp_email
+        if not display_addr or "@" not in display_addr:
+            raise OtpEmailSendError("Invalid EMAIL_FROM / SMTP identity: need an address with @.")
+        from_display = f"CDEaaS Security <{display_addr}>"
         _send_via_smtp(recipient_email, subject, text_body, html_body, from_display)
-        print(f"[EMAIL] OTP sent to {recipient_email} (SMTP)")
+        transport = "SMTP (fallback after Resend)" if _resend_configured() else "SMTP"
+        print(f"[EMAIL] OTP sent to {recipient_email} ({transport})")
         return True
+    except OtpEmailSendError:
+        raise
     except Exception as e:
-        print(f"[EMAIL ERROR] Failed to send to {recipient_email}: {e}")
-        return False
+        print(f"[EMAIL ERROR] Failed to send OTP to {recipient_email}: {e}")
+        raise OtpEmailSendError(str(e)) from e

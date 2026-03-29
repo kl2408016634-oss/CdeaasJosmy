@@ -18,6 +18,8 @@ ERRORS = []
 
 # ── Helpers ───────────────────────────────────────────────────────
 def header(token):
+    if not token:
+        return {}
     return {"Authorization": f"Bearer {token}"}
 
 def report(name, ok, detail=""):
@@ -82,15 +84,18 @@ r = requests.post(f"{BASE}/auth/register", json={
 report("POST /auth/register (weak password → 400)", r.status_code == 400,
        f"{r.status_code}")
 
-# 2d. Login (step 1 — password → OTP required)
+# 2d. Login (step 1 — password → OTP required; 503 if email not configured on server)
 r = requests.post(f"{BASE}/auth/login", json={
     "email": test_email,
     "password": test_password,
 })
-report("POST /auth/login (step 1 → otp_required)", 
-       r.status_code == 200 and r.json().get("step") == "otp_required",
-       f"{r.status_code} step={r.json().get('step')}")
-login_token = r.json().get("login_token", "")
+login_step_ok = r.status_code == 200 and r.json().get("step") == "otp_required"
+report(
+    "POST /auth/login (step 1 → otp_required)",
+    login_step_ok,
+    f"{r.status_code} step={r.json().get('step')}" if login_step_ok else f"{r.status_code} {r.text[:120]}",
+)
+login_token = r.json().get("login_token", "") if login_step_ok else ""
 
 # 2e. Login with wrong password
 r = requests.post(f"{BASE}/auth/login", json={
@@ -109,12 +114,19 @@ report("POST /auth/login (unknown account → 401)", r.status_code == 401,
        f"{r.status_code}")
 
 # 2g. Verify-login with wrong OTP
-r = requests.post(f"{BASE}/auth/verify-login", json={
-    "login_token": login_token,
-    "otp_code": "000000",
-})
-report("POST /auth/verify-login (wrong OTP → 400)", r.status_code == 400,
-       f"{r.status_code}")
+if login_token:
+    r = requests.post(f"{BASE}/auth/verify-login", json={
+        "login_token": login_token,
+        "otp_code": "000000",
+    })
+    report("POST /auth/verify-login (wrong OTP → 400)", r.status_code == 400,
+           f"{r.status_code}")
+else:
+    report(
+        "POST /auth/verify-login (wrong OTP → 400)",
+        False,
+        "skipped — no login_token (configure RESEND/SMTP for /auth/login)",
+    )
 
 # 2h. Get current user (/auth/me)
 r = requests.get(f"{BASE}/auth/me", headers=header(user_token))
@@ -347,7 +359,7 @@ section("9. ADMIN ENDPOINTS")
 admin_email = "cdeaasmin@gmail.com"
 admin_password = "Admin@2026"
 
-# Login as admin (step 1)
+# Login as admin (step 1). Login OTP is delivered only by real email (not SimulatedEmail).
 r = requests.post(f"{BASE}/auth/login", json={
     "email": admin_email,
     "password": admin_password,
@@ -357,40 +369,26 @@ report("POST /auth/login (admin step 1)", admin_login_ok,
        f"{r.status_code} step={r.json().get('step','?')}")
 admin_login_token = r.json().get("login_token", "")
 
-# Get admin OTP from inbox — use a fresh mock token that the email endpoint will accept
-admin_mock_token = f"mock-firebase-token-{admin_email}-{int(time.time())}"
-time.sleep(0.3)  # allow server to flush email
-r_admin_inbox = requests.get(f"{BASE}/email/inbox", headers=header(admin_mock_token))
-admin_otp = None
-if r_admin_inbox.status_code == 200:
-    # Search all emails for the most recent OTP (login OTP)
-    for email_item in r_admin_inbox.json():
-        body = email_item.get("body", "")
-        if "login" in body.lower() or "otp" in body.lower() or "verification" in body.lower():
-            m = re.search(r'\b(\d{6})\b', body)
-            if m:
-                admin_otp = m.group(1)
-                break
-    # Fallback: first email with a 6-digit code
-    if not admin_otp:
-        for email_item in r_admin_inbox.json():
-            m = re.search(r'\b(\d{6})\b', email_item.get("body", ""))
-            if m:
-                admin_otp = m.group(1)
-                break
-
-# Complete admin login
-if admin_otp and admin_login_token:
+# Paste the 6-digit code from the admin mailbox into env CDEAA_TEST_ADMIN_OTP for automated runs.
+admin_otp = os.environ.get("CDEAA_TEST_ADMIN_OTP", "").strip()
+admin_token = None
+if admin_login_ok and admin_login_token and admin_otp:
     r = requests.post(f"{BASE}/auth/verify-login", json={
         "login_token": admin_login_token,
         "otp_code": admin_otp,
     })
-    report("POST /auth/verify-login (admin)", r.status_code == 200 and "token" in r.json(),
-           f"{r.status_code}")
-    admin_token = r.json().get("token", admin_mock_token)
+    verify_ok = r.status_code == 200 and "token" in r.json()
+    report("POST /auth/verify-login (admin)", verify_ok, f"{r.status_code}")
+    if verify_ok:
+        admin_token = r.json().get("token")
+elif admin_login_ok and admin_login_token:
+    report(
+        "POST /auth/verify-login (admin)",
+        False,
+        "Set env CDEAA_TEST_ADMIN_OTP to the login code from admin email (not mock token)",
+    )
 else:
-    report("POST /auth/verify-login (admin)", False, "Could not get admin OTP")
-    admin_token = admin_mock_token
+    report("POST /auth/verify-login (admin)", False, "admin login step 1 did not return otp_required")
 
 # 9a. Dashboard metrics
 r = requests.get(f"{BASE}/admin/dashboard", headers=header(admin_token))

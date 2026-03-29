@@ -18,6 +18,7 @@ Dev Performance Notes (for viva):
 """
 
 import os
+import re
 from urllib.parse import urlparse
 
 from sqlalchemy import create_engine, event
@@ -32,8 +33,10 @@ def _normalize_database_url(url: str) -> str:
     Normalize DATABASE_URL from the environment for SQLAlchemy:
     - Neon console often returns postgresql://... — this project uses the psycopg2 driver.
     - Neon requires TLS; if host looks like Neon and sslmode is missing, append sslmode=require.
+    - Common .env typo: space before sslmode= makes the whole "neondb sslmode=..." the DB name; fix to ?sslmode=.
     """
     u = url.strip()
+    u = re.sub(r"(/[^/?#]+) (sslmode=)", r"\1?\2", u, count=1, flags=re.IGNORECASE)
     low = u.lower()
     if low.startswith("postgresql://") and not low.startswith("postgresql+"):
         rest = u.split("://", 1)[1]

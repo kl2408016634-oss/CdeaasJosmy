@@ -16,8 +16,40 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { getAccessRequests, approveAccessRequest, rejectAccessRequest, requestOTP, verifyOTP } from '../services/api';
+import {
+  getAccessRequests,
+  approveAccessRequest,
+  rejectAccessRequest,
+  requestOTP,
+  verifyOTP,
+  AUTH_TOKEN_STORAGE_KEY,
+  normalizeSessionToken,
+} from '../services/api';
 import { formatDateTime, formatRelative } from '../utils/time';
+
+/** Read email from session token (JWT payload or legacy dev mock format). Display-only. */
+function emailFromStoredToken() {
+  try {
+    const raw = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    const token = normalizeSessionToken(raw || '');
+    if (!token) return '';
+    if (token.startsWith('mock-firebase-token-')) {
+      const emailPart = token.replace('mock-firebase-token-', '');
+      const lastDash = emailPart.lastIndexOf('-');
+      return lastDash > 0 ? emailPart.substring(0, lastDash) : emailPart;
+    }
+    const parts = token.split('.');
+    if (parts.length === 3) {
+      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+      const payload = JSON.parse(atob(b64 + pad));
+      if (payload.email) return payload.email;
+    }
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
 
 function AccessRequestsPage() {
   const [requests, setRequests] = useState([]);
@@ -47,17 +79,7 @@ function AccessRequestsPage() {
     }
   };
 
-  // Get current user email from localStorage token
-  const currentUserEmail = useMemo(() => {
-    try {
-      const token = localStorage.getItem('firebaseToken') || '';
-      const parts = token.replace('mock-firebase-token-', '').rsplit?.('-', 1) || token.replace('mock-firebase-token-', '').split('-');
-      // Token format: mock-firebase-token-<email>-<timestamp>
-      const emailPart = token.replace('mock-firebase-token-', '');
-      const lastDash = emailPart.lastIndexOf('-');
-      return lastDash > 0 ? emailPart.substring(0, lastDash) : emailPart;
-    } catch { return ''; }
-  }, []);
+  const currentUserEmail = useMemo(() => emailFromStoredToken(), []);
 
   const incoming = requests.filter(r => r.owner_email === currentUserEmail);
   const outgoing = requests.filter(r => r.requester_email === currentUserEmail);
