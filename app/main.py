@@ -423,6 +423,11 @@ def _s3_env_flags() -> Dict[str, bool]:
     return {
         "s3_env_ready": bool(bucket and key_id and secret),
         "aws_region_set": bool(region),
+        "has_bucket": bool(bucket),
+        "has_key_id": bool(key_id),
+        "has_secret": bool(secret),
+        "bucket_prefix": bucket[:6] + "…" if len(bucket) > 6 else bucket or "(empty)",
+        "key_id_prefix": key_id[:6] + "…" if len(key_id) > 6 else key_id or "(empty)",
     }
 
 
