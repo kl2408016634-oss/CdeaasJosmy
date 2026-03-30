@@ -490,6 +490,7 @@ function AdminAccessControlPage() {
                       type="text"
                       value={approveOtpCode}
                       onChange={(e) => setApproveOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onKeyDown={e => { if (e.key === 'Enter' && approveOtpCode.length === 6) handleApproveVerifyOtp(); }}
                       placeholder="• • • • • •"
                       maxLength={6}
                       style={s.otpInput}
@@ -588,6 +589,7 @@ function AdminAccessControlPage() {
                   type="text"
                   value={revokeOtpCode}
                   onChange={(e) => setRevokeOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onKeyDown={e => { if (e.key === 'Enter' && revokeOtpCode.length === 6) handleRevokeVerifyAndRevoke(); }}
                   placeholder="• • • • • •"
                   maxLength={6}
                   style={s.otpInput}

@@ -598,26 +598,87 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
 
       {/* ═══ MODALS ═══ */}
       {requestModal && (
-        <div style={st.overlay} className="transition-opacity duration-200 ease-in-out" onClick={() => setRequestModal(null)}>
-          <div style={st.modal} className="rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all duration-200 ease-in-out dark:border-slate-600 dark:bg-slate-800" onClick={e => e.stopPropagation()}>
+        <div style={st.overlay} onClick={() => setRequestModal(null)}>
+          <div style={st.modal} onClick={e => e.stopPropagation()}>
             <h3 style={st.modalH}>Request File Access</h3>
             <p style={st.modalP}>The file owner will review your request. Even if approved, only the <strong>encrypted</strong> file can be downloaded.</p>
-            <div style={st.modalFile}><div className="text-[14px] font-semibold text-gray-900 dark:text-slate-100">{requestModal.original_filename}</div><div className="mt-0.5 text-[12px] font-medium text-gray-500 dark:text-slate-400">Owner: {requestModal.owner_email} &middot; {formatSize(requestModal.file_size)}</div></div>
+            <div style={st.modalFile}>
+              <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>{requestModal.original_filename}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>Owner: {requestModal.owner_email} &middot; {formatSize(requestModal.file_size)}</div>
+            </div>
             <label style={st.fLabel}>Reason (optional)</label>
             <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="Why do you need access?" style={st.fInput} rows={3} />
-            <div style={st.modalBtns}><button type="button" onClick={() => setRequestModal(null)} style={st.cancelBtn}>Cancel</button><button type="button" onClick={handleRequestAccess} disabled={submitting} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{submitting ? 'Sending…' : 'Send Request'}</button></div>
+            <div style={st.modalBtns}>
+              <button type="button" onClick={() => setRequestModal(null)} style={st.cancelBtn}>Cancel</button>
+              <button type="button" onClick={handleRequestAccess} disabled={submitting} style={st.primaryBtn}>{submitting ? 'Sending\u2026' : 'Send Request'}</button>
+            </div>
           </div>
         </div>
       )}
 
       {sharedDecrypt && ReactDOM.createPortal(
-        <div style={st.overlay} className="transition-opacity duration-200 ease-in-out" onClick={() => setSharedDecrypt(null)}>
-          <div style={st.modal} className="rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all duration-200 ease-in-out dark:border-slate-600 dark:bg-slate-800" onClick={e => e.stopPropagation()}>
+        <div style={st.overlay} onClick={() => setSharedDecrypt(null)}>
+          <div style={st.modal} onClick={e => e.stopPropagation()}>
             <h3 style={st.modalH}>Decrypt Shared File</h3>
             <p style={st.modalP}>Step-up verification required. OTP will be sent to your email.</p>
-            <div style={st.modalFile}><div className="text-[14px] font-semibold text-gray-900 dark:text-slate-100">{sharedDecrypt.file_name}</div><div className="mt-0.5 text-[12px] font-medium text-gray-500 dark:text-slate-400">Owner: {sharedDecrypt.owner_email} &middot; {formatSize(sharedDecrypt.file_size)}</div></div>
-            {sdStep === 'otp' && (<div>{!sdOtpRequested ? (<div className="py-3 text-center"><p className="mb-3 text-[13px] font-medium text-gray-500 dark:text-slate-400">Verify your identity before decryption.</p><button type="button" onClick={handleSdRequestOtp} disabled={sdOtpLoading} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdOtpLoading ? 'Sending…' : 'Send OTP to My Email'}</button></div>) : (<div>{sdOtpMsg && <div style={st.otpInfo}>{sdOtpMsg}</div>}<label style={st.fLabel}>Enter 6-digit OTP</label><input type="text" value={sdOtpCode} onChange={e => setSdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" maxLength={6} style={{ ...st.fInput, fontFamily: 'var(--font-mono, monospace)', fontSize: 20, letterSpacing: 6, textAlign: 'center', padding: 12, height: 48 }} /><div style={st.modalBtns}><button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button><button type="button" onClick={handleSdVerifyOtp} disabled={sdOtpCode.length < 6 || sdOtpLoading} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdOtpLoading ? 'Verifying…' : 'Verify OTP'}</button></div></div>)}</div>)}
-            {sdStep === 'password' && (<div><div className="mb-3 rounded-lg bg-green-50 px-3 py-2 text-[12px] font-semibold text-green-700 dark:bg-green-500/10 dark:text-green-400">&#10003; OTP verified. Enter encryption password.</div><div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium leading-snug text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">After decryption, the file is saved locally like any download. Server access expiry does not remove that copy.</div><label style={st.fLabel}>Encryption Password</label><div className="relative"><input type={sdShowPw ? 'text' : 'password'} value={sdPassword} onChange={e => setSdPassword(e.target.value)} placeholder="Password used to encrypt this file" style={{ ...st.fInput, paddingRight: 40, height: 42 }} /><button type="button" onClick={() => setSdShowPw(!sdShowPw)} className="absolute right-2 top-1/2 -translate-y-1/2 border-0 bg-transparent text-[12px] font-semibold text-gray-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400" style={{ cursor: 'pointer' }}>{sdShowPw ? 'Hide' : 'Show'}</button></div>{sdMsg && (<div className={`mt-2 rounded-lg px-3 py-2 text-[12px] font-semibold ${sdStatus === 'success' ? 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400' : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'}`}>{sdMsg}</div>)}<div style={st.modalBtns}><button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button><button type="button" onClick={handleSdDecrypt} disabled={!sdPassword || sdStatus === 'decrypting'} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdStatus === 'decrypting' ? 'Decrypting…' : 'Decrypt & Download'}</button></div></div>)}
+            <div style={st.modalFile}>
+              <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>{sharedDecrypt.file_name}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>Owner: {sharedDecrypt.owner_email} &middot; {formatSize(sharedDecrypt.file_size)}</div>
+            </div>
+
+            {sdStep === 'otp' && (
+              <div>
+                {!sdOtpRequested ? (
+                  <div style={{ padding: '12px 0', textAlign: 'center' }}>
+                    <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 14 }}>Verify your identity before decryption.</p>
+                    <button type="button" onClick={handleSdRequestOtp} disabled={sdOtpLoading} style={st.primaryBtn}>
+                      {sdOtpLoading ? 'Sending\u2026' : 'Send OTP to My Email'}
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    {sdOtpMsg && <div style={st.otpInfo}>{sdOtpMsg}</div>}
+                    <label style={st.fLabel}>Enter 6-digit OTP</label>
+                    <input type="text" value={sdOtpCode}
+                      onChange={e => setSdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onKeyDown={e => { if (e.key === 'Enter' && sdOtpCode.length === 6) handleSdVerifyOtp(); }}
+                      placeholder="000000" maxLength={6} autoFocus
+                      style={{ ...st.fInput, fontFamily: 'var(--font-mono, monospace)', fontSize: 20, letterSpacing: 6, textAlign: 'center', padding: 12, height: 48 }} />
+                    <div style={st.modalBtns}>
+                      <button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button>
+                      <button type="button" onClick={handleSdVerifyOtp} disabled={sdOtpCode.length < 6 || sdOtpLoading} style={st.primaryBtn}>
+                        {sdOtpLoading ? 'Verifying\u2026' : 'Verify OTP'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {sdStep === 'password' && (
+              <div>
+                <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: '#15803d', background: 'linear-gradient(135deg, rgba(16,185,129,0.08), rgba(5,150,105,0.04))', border: '1px solid rgba(16,185,129,0.15)' }}>&#10003; OTP verified. Enter encryption password.</div>
+                <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 12, fontSize: 12, lineHeight: 1.5, color: '#b45309', background: 'linear-gradient(135deg, rgba(245,158,11,0.08), rgba(245,158,11,0.03))', border: '1px solid rgba(245,158,11,0.15)' }}>After decryption, the file is saved locally like any download. Server access expiry does not remove that copy.</div>
+                <label style={st.fLabel}>Encryption Password</label>
+                <div style={{ position: 'relative' }}>
+                  <input type={sdShowPw ? 'text' : 'password'} value={sdPassword}
+                    onChange={e => setSdPassword(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && sdPassword) handleSdDecrypt(); }}
+                    placeholder="Password used to encrypt this file"
+                    style={{ ...st.fInput, paddingRight: 50, height: 42 }} />
+                  <button type="button" onClick={() => setSdShowPw(!sdShowPw)} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', cursor: 'pointer' }}>{sdShowPw ? 'Hide' : 'Show'}</button>
+                </div>
+                {sdMsg && (
+                  <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 12, fontSize: 12, fontWeight: 600, color: sdStatus === 'success' ? '#15803d' : '#dc2626', background: sdStatus === 'success' ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${sdStatus === 'success' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)'}` }}>{sdMsg}</div>
+                )}
+                <div style={st.modalBtns}>
+                  <button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button>
+                  <button type="button" onClick={handleSdDecrypt} disabled={!sdPassword || sdStatus === 'decrypting'} style={st.primaryBtn}>
+                    {sdStatus === 'decrypting' ? 'Decrypting\u2026' : 'Decrypt & Download'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>,
         document.body
@@ -636,16 +697,17 @@ const st = {
   statsRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 },
   row1: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 0.4fr)', gap: 20, alignItems: 'start' },
   row2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, alignItems: 'start' },
-  overlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
-  modal: { background: 'var(--bg-card)', borderRadius: 20, padding: 30, width: 440, maxWidth: '92vw', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--border)' },
-  modalH: { fontSize: 17, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 4px' },
-  modalP: { fontSize: 13, color: 'var(--text-muted)', margin: '0 0 16px', lineHeight: 1.5 },
-  modalFile: { padding: '12px 14px', background: 'var(--bg-subtle)', borderRadius: 12, marginBottom: 16, border: '1px solid var(--border)' },
-  modalBtns: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 },
-  fLabel: { fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 5, display: 'block' },
-  fInput: { width: '100%', padding: '11px 14px', borderRadius: 12, border: '1px solid var(--border)', fontSize: 14, resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box', background: 'var(--bg-elevated)', color: 'var(--text-primary)', outline: 'none' },
-  otpInfo: { fontSize: 12, color: 'var(--blue)', marginBottom: 10, padding: '5px 10px', background: 'var(--blue-muted)', borderRadius: 7 },
-  cancelBtn: { padding: '10px 20px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
+  overlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,16,40,0.5)', backdropFilter: 'blur(6px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  modal: { backgroundColor: 'var(--bg-card)', borderRadius: 24, padding: 32, width: 460, maxWidth: '92vw', boxShadow: '0 24px 80px rgba(99,102,241,0.18), 0 8px 24px rgba(0,0,0,0.08)', border: '1.5px solid rgba(99,102,241,0.1)', backdropFilter: 'blur(20px)' },
+  modalH: { fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 4px', letterSpacing: '-0.01em' },
+  modalP: { fontSize: 13, color: 'var(--text-muted)', margin: '0 0 18px', lineHeight: 1.5 },
+  modalFile: { display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', background: 'linear-gradient(135deg, rgba(99,102,241,0.05), rgba(139,92,246,0.03))', borderRadius: 16, marginBottom: 18, border: '1px solid rgba(99,102,241,0.08)' },
+  modalBtns: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
+  fLabel: { fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6, display: 'block' },
+  fInput: { width: '100%', padding: '12px 14px', borderRadius: 14, border: '1.5px solid rgba(99,102,241,0.12)', fontSize: 14, resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box', background: 'var(--bg-elevated)', color: 'var(--text-primary)', outline: 'none', transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)' },
+  otpInfo: { fontSize: 12, color: 'var(--blue)', marginBottom: 12, padding: '8px 12px', background: 'linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.03))', borderRadius: 12, border: '1px solid rgba(99,102,241,0.1)' },
+  cancelBtn: { padding: '10px 22px', borderRadius: 14, border: '1.5px solid rgba(99,102,241,0.12)', background: 'linear-gradient(135deg, rgba(99,102,241,0.04), rgba(139,92,246,0.02))', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)' },
+  primaryBtn: { padding: '10px 22px', borderRadius: 14, border: 'none', background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 14px rgba(99,102,241,0.3)', transition: 'all 0.3s cubic-bezier(0.22,1,0.36,1)' },
 };
 
 export default UserDashboard;

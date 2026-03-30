@@ -366,6 +366,7 @@ function EncryptedFilesPage({ onDecryptRequest }) {
                       placeholder="000000"
                       value={deleteOtpCode}
                       onChange={(e) => setDeleteOtpCode(e.target.value.replace(/\D/g, ''))}
+                      onKeyDown={e => { if (e.key === 'Enter' && deleteOtpCode.length === 6) verifyAndDelete(); }}
                       style={{ padding: '8px 12px', width: '100%', boxSizing: 'border-box', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', fontSize: 14 }}
                     />
                   </div>

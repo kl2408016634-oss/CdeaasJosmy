@@ -321,6 +321,7 @@ function AccessRequestsPage() {
                     type="text"
                     value={otpCode}
                     onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onKeyDown={e => { if (e.key === 'Enter' && otpCode.length === 6) handleApprove(); }}
                     placeholder="Enter 6-digit OTP"
                     style={s.otpInput}
                     maxLength={6}
