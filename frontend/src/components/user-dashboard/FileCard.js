@@ -19,9 +19,10 @@ export function FileCard({
     return (
       <div
         className={`
-          user-dash-file-row group flex items-center gap-3 rounded-xl px-4 py-3
-          transition-all duration-200 ease-in-out
-          hover:bg-gray-50 dark:hover:bg-slate-700/30
+          user-dash-owned-card user-dash-file-unified group flex items-center gap-3 rounded-2xl border border-gray-200/90 bg-white/95 px-4 py-3.5 shadow-sm backdrop-blur-sm
+          transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+          hover:-translate-y-0.5 hover:border-indigo-200/80 hover:shadow-md hover:shadow-indigo-500/5
+          dark:border-slate-600/70 dark:bg-slate-800/85 dark:hover:border-indigo-500/45 dark:hover:shadow-lg dark:hover:shadow-indigo-500/5
           ${className}
         `.trim().replace(/\s+/g, ' ')}
       >
@@ -33,19 +34,19 @@ export function FileCard({
   return (
     <div
       className={`
-        user-dash-shared-card group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm
-        transition-all duration-200 ease-in-out
-        hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md
-        dark:border-slate-700 dark:bg-slate-800/70 dark:hover:border-indigo-500/40 dark:hover:shadow-lg dark:hover:shadow-slate-900/30
+        user-dash-shared-card user-dash-file-unified group flex flex-col rounded-2xl border border-gray-200/90 bg-white/95 p-4 shadow-sm backdrop-blur-sm
+        transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
+        hover:-translate-y-0.5 hover:border-indigo-200/80 hover:shadow-md hover:shadow-indigo-500/5
+        dark:border-slate-600/70 dark:bg-slate-800/85 dark:hover:border-indigo-500/45 dark:hover:shadow-lg dark:hover:shadow-indigo-500/5
         ${className}
       `.trim().replace(/\s+/g, ' ')}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-transform duration-200 group-hover:scale-105 dark:bg-blue-500/10 dark:text-blue-400">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-transform duration-300 group-hover:scale-105 dark:bg-indigo-500/10 dark:text-indigo-400">
           {fileIcon}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-bold text-gray-900 dark:text-slate-100">{title}</div>
+          <div className="truncate text-[13px] font-semibold text-gray-900 dark:text-slate-100">{title}</div>
           <div className="mt-0.5 truncate text-[11px] font-medium text-gray-500 dark:text-slate-400">{subtitle}</div>
         </div>
       </div>

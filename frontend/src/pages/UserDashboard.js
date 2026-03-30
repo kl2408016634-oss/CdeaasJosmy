@@ -40,11 +40,6 @@ function saveNotifReadMap(map) {
   try { localStorage.setItem(NOTIF_READ_TRACK_KEY, JSON.stringify(map)); } catch {}
 }
 
-/* ─── Page heading ─── */
-function getHeading() {
-  return 'Welcome back';
-}
-
 /* ─── Arrow icon for pill buttons ─── */
 const arrowIcon = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -301,8 +296,6 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
   if (failedOtp > 5) riskLevel = 'high';
   else if (failedOtp > 0) riskLevel = 'medium';
   const statsLoading = stats === null;
-  const greeting = useMemo(() => getHeading(), []);
-
   useEffect(() => {
     const onNotifRead = (event) => {
       const id = event?.detail?.id;
@@ -458,7 +451,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
             actionLabel={unreadNotifs > 0 ? 'Mark all read' : undefined}
             onAction={unreadNotifs > 0 ? handleMarkAllRead : undefined}
           />
-          <div className="user-notif-feed divide-y divide-gray-100 dark:divide-slate-700/40">
+          <div className="user-notif-feed ud-notif-feed-surface divide-y divide-gray-100/90 dark:divide-slate-700/50">
             {notifsLoading ? (
               <div className="ud-skel-stagger">{[0,1,2,3].map(i => <SkeletonRow key={i} />)}</div>
             ) : visibleNotifications.length === 0 ? (
@@ -471,7 +464,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
                 return (
                   <div
                     key={n.id}
-                    className={`user-notif-row group flex items-start gap-3 rounded-xl px-3 py-3.5 transition-all duration-200 ease-in-out hover:bg-gray-50 dark:hover:bg-slate-700/40 ${isUnread ? 'user-notif-row--unread' : ''}`}
+                    className={`user-notif-row group flex items-start gap-3.5 px-4 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isUnread ? 'user-notif-row--unread' : ''}`}
                   >
                     <div className="relative shrink-0">
                       <NotifRowIcon type={n.type} />
@@ -511,7 +504,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
             ) : approvedFiles.length === 0 ? (
               <EmptyState icon={udIconInbox} title="No shared files" desc="Files shared with you by others will appear here." />
             ) : (
-              <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+              <div className="ud-shared-files-grid grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
                 {approvedFiles.map((af) => {
                   const cd = getCountdown(af.expiry_time);
                   const isExpired = cd?.expired;
@@ -535,22 +528,19 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
             ) : myFiles.length === 0 ? (
               <EmptyState icon={udIconFolder} title="No encrypted files yet" desc="Upload & Encrypt a file to see it here." />
             ) : (
-              <div className="user-dash-files-table divide-y divide-gray-100 overflow-hidden rounded-xl dark:divide-slate-700/50">
-                {myFiles.slice(0, 8).map((file, idx) => {
-                  const stripeClass = idx % 2 !== 0 ? 'bg-gray-50/60 dark:bg-slate-700/20' : '';
-                  return (
-                    <FileCard key={file.id} variant="owned" className={stripeClass}>
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">{udIconFile}</div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13px] font-semibold text-gray-900 dark:text-slate-100">{file.original_filename}</div>
-                        <div className="mt-0.5 text-[11px] font-medium text-gray-500 dark:text-slate-400">You &middot; {formatSize(file.file_size)} &middot; {file.encryption_algorithm}</div>
-                      </div>
-                      <div className="shrink-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                        <button type="button" onClick={() => onDecryptRequest && onDecryptRequest(file.id)} className={udBtnPrimarySm}>Decrypt</button>
-                      </div>
-                    </FileCard>
-                  );
-                })}
+              <div className="ud-my-files-stack flex flex-col gap-3">
+                {myFiles.slice(0, 8).map((file) => (
+                  <FileCard key={file.id} variant="owned">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-transform duration-300 group-hover:scale-105 dark:bg-indigo-500/10 dark:text-indigo-400">{udIconFile}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-semibold text-gray-900 dark:text-slate-100">{file.original_filename}</div>
+                      <div className="mt-0.5 text-[11px] font-medium text-gray-500 dark:text-slate-400">You &middot; {formatSize(file.file_size)} &middot; {file.encryption_algorithm}</div>
+                    </div>
+                    <div className="shrink-0">
+                      <button type="button" onClick={() => onDecryptRequest && onDecryptRequest(file.id)} className={udBtnPrimarySm}>Decrypt</button>
+                    </div>
+                  </FileCard>
+                ))}
               </div>
             )}
           </DashboardCard>
@@ -562,7 +552,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
         <DashboardCard hoverLift={false}>
           <SectionHeader title="Security Info" subtitle="Your account security status" />
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-            <div className="ud-security-inner group rounded-2xl border border-gray-100 bg-gradient-to-br from-emerald-50/40 to-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-slate-600/40 dark:from-emerald-500/5 dark:to-slate-800/60 dark:hover:border-emerald-500/30">
+            <div className="ud-security-inner group rounded-2xl border border-gray-100/90 bg-gradient-to-br from-emerald-50/50 via-white/80 to-white p-5 shadow-sm ring-1 ring-black/[0.03] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-emerald-200/90 hover:shadow-md hover:ring-emerald-200/20 dark:border-slate-600/50 dark:from-emerald-500/8 dark:via-slate-800/50 dark:to-slate-800/70 dark:ring-white/[0.04] dark:hover:border-emerald-500/35 dark:hover:ring-emerald-500/10">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 dark:bg-emerald-500/10 dark:text-emerald-400">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -579,7 +569,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
               </p>
             </div>
 
-            <div className="ud-security-inner group rounded-2xl border border-gray-100 bg-gradient-to-br from-indigo-50/40 to-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md dark:border-slate-600/40 dark:from-indigo-500/5 dark:to-slate-800/60 dark:hover:border-indigo-500/30">
+            <div className="ud-security-inner group rounded-2xl border border-gray-100/90 bg-gradient-to-br from-indigo-50/50 via-white/80 to-white p-5 shadow-sm ring-1 ring-black/[0.03] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-indigo-200/90 hover:shadow-md hover:ring-indigo-200/20 dark:border-slate-600/50 dark:from-indigo-500/8 dark:via-slate-800/50 dark:to-slate-800/70 dark:ring-white/[0.04] dark:hover:border-indigo-500/35 dark:hover:ring-indigo-500/10">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 dark:bg-indigo-500/10 dark:text-indigo-400">
                   {udIconShield}
