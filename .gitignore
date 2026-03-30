@@ -25,7 +25,6 @@ encrypted_storage/
 frontend/build/
 
 # IDE / OS
-.cursor/debug.log
 .DS_Store
 Thumbs.db
 
