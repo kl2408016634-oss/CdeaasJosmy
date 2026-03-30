@@ -45,6 +45,11 @@ class AccessRequest(Base):
     # When approved access expires (NULL if not yet approved)
     expiry_time = Column(DateTime, nullable=True)
 
+    # Who approved this request (owner/admin) for UI/audit attribution
+    approved_by_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
+    approved_by_email = Column(String(255), nullable=True)
+    approved_by_role = Column(String(20), nullable=True)  # owner | admin
+
     # Timestamps
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, onupdate=func.now())

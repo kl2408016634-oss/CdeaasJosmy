@@ -29,6 +29,7 @@ from app.auth.firebase_auth import get_current_user
 from app.models.user import User
 from app.models.encrypted_file import EncryptedFile
 from app.audit.logger import log_event
+from app.request_ip import client_ip
 from app.routes.otp import verify_otp_completed
 from app.models.otp_verification import OTP_ACTION_DECRYPT
 from app import s3_http
@@ -144,13 +145,14 @@ async def upload_encrypted_file(
     log_event(
         db=db,
         user_id=current_user.id,
-        event_type="UPLOAD",
+        event_type="FILE_UPLOAD",
         description=f"Encrypted file uploaded: {original_filename} ({len(encrypted_content)} bytes, {encryption_algorithm})",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}", "size": {len(encrypted_content)}, "algorithm": "{encryption_algorithm}", "security_level": "{security_level}", "pbkdf2_iterations": {pbkdf2_iterations}}}',
         resource=original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     return UploadResponse(
@@ -255,13 +257,14 @@ def download_encrypted_file(
     log_event(
         db=db,
         user_id=current_user.id,
-        event_type="ENCRYPTED_DOWNLOAD",
+        event_type="FILE_DOWNLOAD",
         description=f"Encrypted blob downloaded: {file.original_filename}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}"}}',
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     # Return the encrypted blob -- client will decrypt locally
@@ -307,19 +310,17 @@ def delete_encrypted_file(
 
     db.delete(file)
 
-    event_type = "FILE_DELETED"
-    description = "User deleted own encrypted file"
-
     log_event(
         db=db,
         user_id=current_user.id,
-        event_type=event_type,
-        description=description,
-        ip_address=request.client.host,
+        event_type="FILE_DELETE",
+        description="User deleted own encrypted file",
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}"}}',
         resource=filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     return {"message": "File deleted successfully"}
@@ -355,7 +356,7 @@ def cancel_own_scheduled_delete(
         user_id=current_user.id,
         event_type="FILE_SCHEDULED_DELETE_CANCELLED",
         description="User cancelled own scheduled deletion",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}"}}',
         resource=filename,
         outcome="SUCCESS",

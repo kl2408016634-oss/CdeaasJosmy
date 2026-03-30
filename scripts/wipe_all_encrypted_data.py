@@ -19,6 +19,8 @@ FK-safe DB order:
 Then S3: delete every key listed under prefix encrypted_files/
 """
 
+# pyright: reportMissingImports=false
+
 from __future__ import annotations
 
 import argparse

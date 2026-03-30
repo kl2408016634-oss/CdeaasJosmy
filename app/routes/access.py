@@ -40,6 +40,7 @@ from app.models.encrypted_file import EncryptedFile
 from app.models.access_request import AccessRequest
 from app.models.notification import Notification
 from app.audit.logger import log_event
+from app.request_ip import client_ip
 from app.routes.otp import verify_otp_completed
 from app.models.otp_verification import OTP_ACTION_ACCESS_APPROVE, OTP_ACTION_DECRYPT
 from app import s3_http
@@ -88,6 +89,8 @@ class AccessRequestResponse(BaseModel):
     requester_id: str
     requester_email: str
     status: str
+    approved_by_email: Optional[str] = None
+    approved_by_role: Optional[str] = None
     reason: Optional[str] = None
     expiry_time: Optional[str] = None
     created_at: Optional[str] = None
@@ -299,10 +302,14 @@ def create_access_request(
         user_id=current_user.id,
         event_type="ACCESS_REQUEST",
         description=f"User {current_user.email} requested access to file: {file.original_filename} (owner: {owner.email})",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
+        details=f'{{"file_id": "{file.id}", "access_request_id": "{access_req.id}"}}',
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
+        target_user_id=file.user_id,
+        target_email=owner.email if owner else None,
     )
 
     return AccessRequestResponse(
@@ -367,6 +374,8 @@ def get_my_access_requests(
             requester_id=ar.requester_id,
             requester_email=requester.email,
             status=ar.status,
+            approved_by_email=getattr(ar, "approved_by_email", None),
+            approved_by_role=getattr(ar, "approved_by_role", None),
             reason=ar.reason,
             expiry_time=ar.expiry_time.isoformat() if ar.expiry_time else None,
             created_at=ar.created_at.isoformat() if ar.created_at else None,
@@ -445,6 +454,9 @@ def approve_access_request(
     # Approve the request with expiry
     access_req.status = "APPROVED"
     access_req.expiry_time = datetime.utcnow() + timedelta(hours=body.expiry_hours)
+    access_req.approved_by_id = current_user.id
+    access_req.approved_by_email = current_user.email
+    access_req.approved_by_role = "owner"
 
     # Get file and requester info
     file = db.query(EncryptedFile).filter(EncryptedFile.id == access_req.file_id).first()
@@ -466,7 +478,7 @@ def approve_access_request(
         user_id=current_user.id,
         event_type="ACCESS_APPROVED",
         description=f"Owner {current_user.email} approved access to '{file.original_filename}' for {requester.email} (expires in {body.expiry_hours}h)",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -531,7 +543,7 @@ def reject_access_request(
         user_id=current_user.id,
         event_type="ACCESS_REJECTED",
         description=f"Owner {current_user.email} rejected access to '{file.original_filename}' for {requester.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -666,16 +678,18 @@ def download_approved_file(
     except s3_service.StorageObjectNotFound:
         raise HTTPException(status_code=404, detail="Encrypted file blob not found on storage")
 
-    # Audit log: approved user downloading encrypted blob
+    # Audit log: approved user downloading encrypted blob (same canonical type as owner download)
     log_event(
         db=db,
         user_id=current_user.id,
-        event_type="ACCESS_DOWNLOAD",
+        event_type="FILE_DOWNLOAD",
         description=f"Approved user {current_user.email} downloaded encrypted blob: {file.original_filename}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
+        details=f'{{"file_id": "{file_id}", "context": "shared_approved"}}',
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     # Return the encrypted blob — requester CANNOT decrypt without owner's password

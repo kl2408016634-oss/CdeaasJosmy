@@ -6,6 +6,9 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
+@tailwind components;
+@tailwind utilities;
+
 html {
   scroll-behavior: smooth;
 }
@@ -179,9 +182,9 @@ html {
   --bg-subtle: rgba(129,140,248,0.04);
 
   /* Stronger indigo edge — reads more “premium” and separates layers */
-  --border: rgba(129,140,248,0.22);
-  --border-hover: rgba(165,180,252,0.38);
-  --border-subtle: rgba(129,140,248,0.12);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-hover: rgba(165,180,252,0.42);
+  --border-subtle: rgba(255, 255, 255, 0.06);
 
   --text-primary: #F4F6FD;
   --text-body: #D0D5EA;
@@ -236,7 +239,7 @@ html {
   /* Surface layers (glass backgrounds – dark mode) */
   --surface-95: rgba(22, 28, 68, 0.98);
   --surface-90: rgba(20, 26, 62, 0.96);
-  --surface-85: rgba(18, 24, 58, 0.93);
+  --surface-85: rgba(255, 255, 255, 0.04);
   --surface-82: rgba(18, 24, 58, 0.89);
   --surface-75: rgba(18, 24, 58, 0.84);
   --surface-70: rgba(18, 24, 58, 0.8);
@@ -1541,15 +1544,16 @@ select {
   position: sticky;
   top: 0;
   z-index: 200;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 18px 28px;
   min-height: 68px;
-  background: var(--surface-90);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--bg-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-bottom: 1px solid rgba(99, 102, 241, 0.2);
   box-shadow:
     0 4px 24px rgba(15, 23, 42, 0.06),
@@ -1904,13 +1908,13 @@ select {
 
 [data-theme="dark"] .admin-saas-topbar,
 [data-theme="dark"] .user-saas-topbar {
-  background: rgba(12, 16, 40, 0.78);
+  background: #0c1028;
   border-bottom: 1px solid rgba(99, 102, 241, 0.28);
   box-shadow:
     0 4px 28px rgba(0, 0, 0, 0.35),
     0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 [data-theme="dark"] .admin-saas-page-title {
   color: #f8fafc;
@@ -2032,6 +2036,10 @@ select {
 .user-notif-feed {
   max-height: 420px;
   overflow-y: auto;
+}
+
+[data-theme="dark"] .user-notif-row {
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 /* Admin page shells inside SaaS main (replaces .admin-main scope) */
@@ -2316,15 +2324,15 @@ select {
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-stat-card {
-  background: var(--surface-85);
-  border-color: rgba(99, 102, 241, 0.2);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   color: var(--text-body);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(129, 140, 248, 0.05);
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-stat-card:hover {
-  border-color: rgba(129, 140, 248, 0.35);
-  box-shadow: var(--shadow-lg);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-lg), 0 0 28px rgba(99, 102, 241, 0.1);
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-stat-icon {
@@ -2335,15 +2343,15 @@ select {
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-panel {
-  background: var(--surface-85);
-  border-color: rgba(99, 102, 241, 0.2);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   color: var(--text-body);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(129, 140, 248, 0.06);
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-panel:hover {
-  border-color: rgba(129, 140, 248, 0.32);
-  box-shadow: var(--shadow-lg);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-lg), 0 0 28px rgba(99, 102, 241, 0.12);
 }
 
 [data-theme="dark"] .admin-dashboard-premium .premium-panel:hover .trendName {
@@ -2677,6 +2685,14 @@ table tbody tr { transition: background-color 0.2s ease; }
 }
 .btn-primary:active { transform: translateY(-1px); }
 
+[data-theme="dark"] .btn-primary {
+  box-shadow: 0 2px 16px rgba(129, 140, 248, 0.35);
+}
+[data-theme="dark"] .btn-primary:hover {
+  box-shadow: 0 8px 32px rgba(129, 140, 248, 0.45), 0 0 24px rgba(34, 211, 238, 0.12);
+  filter: brightness(1.06);
+}
+
 .btn-secondary {
   background: var(--bg-card);
   color: var(--text-primary);
@@ -2784,3 +2800,578 @@ table tbody tr { transition: background-color 0.2s ease; }
 .pb-1{padding-bottom:var(--space-1)}.pb-2{padding-bottom:var(--space-2)}.pb-3{padding-bottom:var(--space-3)}.pb-4{padding-bottom:var(--space-4)}.pb-5{padding-bottom:var(--space-5)}.pb-6{padding-bottom:var(--space-6)}.pb-8{padding-bottom:var(--space-8)}.pb-10{padding-bottom:var(--space-10)}.pb-12{padding-bottom:var(--space-12)}
 .pl-1{padding-left:var(--space-1)}.pl-2{padding-left:var(--space-2)}.pl-3{padding-left:var(--space-3)}.pl-4{padding-left:var(--space-4)}.pl-5{padding-left:var(--space-5)}.pl-6{padding-left:var(--space-6)}.pl-8{padding-left:var(--space-8)}.pl-10{padding-left:var(--space-10)}.pl-12{padding-left:var(--space-12)}
 .pr-1{padding-right:var(--space-1)}.pr-2{padding-right:var(--space-2)}.pr-3{padding-right:var(--space-3)}.pr-4{padding-right:var(--space-4)}.pr-5{padding-right:var(--space-5)}.pr-6{padding-right:var(--space-6)}.pr-8{padding-right:var(--space-8)}.pr-10{padding-right:var(--space-10)}.pr-12{padding-right:var(--space-12)}
+
+/* ══════════════════════════════════════════════════════════════
+   FORCED DARK VISUAL OVERRIDES (flat / light conflict fix)
+   Scoped to html[data-theme="dark"]. No JSX or layout changes.
+   Primary actions: .btn-primary and type="submit" except .hover-action-btn
+   (login uses that for its own look). A universal `button` rule would
+   break nav, ghost/outline, cancel, and icon controls.
+   ══════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] body {
+  background-color: #0b1220 !important;
+  color: #e6eaf2 !important;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] [class*="card"],
+html[data-theme="dark"] [class*="Card"] {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(10px);
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] h4 {
+  color: #e6eaf2 !important;
+}
+
+html[data-theme="dark"] h1 span,
+html[data-theme="dark"] h2 span,
+html[data-theme="dark"] h3 span,
+html[data-theme="dark"] h4 span {
+  color: inherit !important;
+}
+
+html[data-theme="dark"] p,
+html[data-theme="dark"] span,
+html[data-theme="dark"] small {
+  color: #9ca3af !important;
+}
+
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] button.btn-primary,
+html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5) !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.3) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   USER DASHBOARD ONLY (.user-dashboard + user-workspace-shell)
+   Scoped so admin / admin-dashboard-premium is unaffected.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Page title ── */
+.user-dashboard.user-workspace-shell .user-dashboard-page-title {
+  letter-spacing: -0.035em !important;
+}
+
+/* ── Stat cards ── */
+.user-dashboard.user-workspace-shell .user-dash-stat-num {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.user-dashboard.user-workspace-shell .premium-stat-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.user-dashboard.user-workspace-shell .premium-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: var(--shadow-md), 0 0 0 1px rgba(129, 140, 248, 0.05);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-card:hover {
+  border-color: rgba(129, 140, 248, 0.2);
+  box-shadow: var(--shadow-lg), 0 0 28px rgba(99, 102, 241, 0.1);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-icon {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(139, 92, 246, 0.12));
+  color: #a5b4fc;
+  border-color: rgba(129, 140, 248, 0.25);
+}
+
+/* ── Panels ── */
+.user-dashboard.user-workspace-shell .premium-panel {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* ── Section headers ── */
+.user-dashboard.user-workspace-shell .ud-section-header h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ── Activity items ── */
+.user-dashboard.user-workspace-shell .user-dashboard-activity-item {
+  padding: 10px 10px;
+  margin-inline: -4px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 10px;
+  transition: background-color 0.16s ease;
+}
+
+.user-dashboard.user-workspace-shell .user-dashboard-activity-item:last-child {
+  border-bottom: none;
+}
+
+.user-dashboard.user-workspace-shell .user-dashboard-activity-item:hover {
+  background: var(--surface-85);
+}
+
+/* ── Summary rows ── */
+.user-dashboard.user-workspace-shell .ud-summary-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.user-dashboard.user-workspace-shell .ud-summary-row--last,
+.user-dashboard.user-workspace-shell .ud-summary-row:last-child {
+  border-bottom: none;
+}
+
+/* ── Access request items ── */
+.user-dashboard.user-workspace-shell .user-dash-access-li {
+  padding: 10px 8px;
+  margin-inline: -8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 10px;
+  transition: background-color 0.16s ease;
+}
+
+.user-dashboard.user-workspace-shell .user-dash-access-li:last-child {
+  border-bottom: none;
+}
+
+.user-dashboard.user-workspace-shell .user-dash-access-li:hover {
+  background: var(--surface-85);
+}
+
+/* ── Status badges ── */
+.user-dashboard.user-workspace-shell .ud-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  line-height: 1.45;
+}
+
+.user-dashboard.user-workspace-shell .ud-badge--pending {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.user-dashboard.user-workspace-shell .ud-badge--approved {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.user-dashboard.user-workspace-shell .ud-badge--rejected {
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+}
+
+.user-dashboard.user-workspace-shell .ud-badge--neutral {
+  background: rgba(99, 102, 241, 0.06);
+  color: var(--text-secondary);
+}
+
+.user-dashboard.user-workspace-shell .ud-badge--info {
+  background: rgba(99, 102, 241, 0.08);
+  color: #6366f1;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-badge--pending {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-badge--approved {
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-badge--rejected {
+  background: rgba(251, 113, 133, 0.12);
+  color: #fb7185;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-badge--info {
+  background: rgba(129, 140, 248, 0.12);
+  color: #a5b4fc;
+}
+
+/* ── Shared file cards ── */
+.user-dashboard.user-workspace-shell .user-dash-shared-card {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.user-dashboard.user-workspace-shell .user-dash-shared-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-dash-shared-card:hover {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+}
+
+/* ── File table ── */
+.user-dashboard.user-workspace-shell .user-dash-files-table {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+
+.user-dashboard.user-workspace-shell .user-dash-file-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  transition: background-color 0.16s ease;
+}
+
+.user-dashboard.user-workspace-shell .user-dash-file-row:last-child {
+  border-bottom: none;
+}
+
+.user-dashboard.user-workspace-shell .user-dash-file-row:hover {
+  background: var(--surface-85) !important;
+}
+
+/* ── Notification rows ── */
+.user-dashboard.user-workspace-shell .user-notif-row {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  transition: background-color 0.16s ease;
+  border-radius: 10px;
+  padding-inline: 8px !important;
+  margin-inline: -8px;
+}
+
+.user-dashboard.user-workspace-shell .user-notif-row:last-child {
+  border-bottom: none;
+}
+
+.user-dashboard.user-workspace-shell .user-notif-row:hover {
+  background: var(--surface-85);
+}
+
+/* ── Security risk accent (left border) ── */
+.user-dashboard.user-workspace-shell .premium-panel--security-low {
+  border-left: 4px solid #22c55e !important;
+}
+
+.user-dashboard.user-workspace-shell .premium-panel--security-medium {
+  border-left: 4px solid #eab308 !important;
+}
+
+.user-dashboard.user-workspace-shell .premium-panel--security-high {
+  border-left: 4px solid #ef4444 !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-panel--security-low {
+  border-left: 4px solid #4ade80 !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-panel--security-medium {
+  border-left: 4px solid #facc15 !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-panel--security-high {
+  border-left: 4px solid #f87171 !important;
+}
+
+/* ── Empty states ── */
+.user-dashboard.user-workspace-shell .ud-empty-state {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.02), rgba(139, 92, 246, 0.015));
+  border: none;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-empty-state {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.04), rgba(139, 92, 246, 0.025));
+  border: none;
+}
+
+/* ── Empty state icon float animation ── */
+@keyframes udFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.user-dashboard.user-workspace-shell .ud-empty-icon {
+  animation: udFloat 3s ease-in-out infinite;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.08);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-empty-icon {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* ── Security insight cards ── */
+.user-dashboard.user-workspace-shell .ud-security-card {
+  backdrop-filter: blur(8px);
+}
+
+/* ── Glassmorphism for dashboard cards ── */
+.user-dashboard.user-workspace-shell .premium-panel {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 4px 16px rgba(99, 102, 241, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+.user-dashboard.user-workspace-shell .premium-panel:hover {
+  box-shadow:
+    0 8px 32px rgba(99, 102, 241, 0.1),
+    0 2px 8px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-panel {
+  background: rgba(30, 36, 64, 0.55) !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-color: rgba(129, 140, 248, 0.12) !important;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.25),
+    0 8px 32px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-panel:hover {
+  border-color: rgba(129, 140, 248, 0.22) !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.3),
+    0 0 24px rgba(99, 102, 241, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ── Glassmorphism for metric cards ── */
+.user-dashboard.user-workspace-shell .premium-stat-card {
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 4px 12px rgba(99, 102, 241, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+.user-dashboard.user-workspace-shell .premium-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 16px 16px 0 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.user-dashboard.user-workspace-shell .premium-stat-card:hover::before {
+  opacity: 1;
+}
+
+.user-dashboard.user-workspace-shell .premium-stat-card.ud-accent-blue::before {
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+}
+.user-dashboard.user-workspace-shell .premium-stat-card.ud-accent-emerald::before {
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+}
+.user-dashboard.user-workspace-shell .premium-stat-card.ud-accent-amber::before {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+.user-dashboard.user-workspace-shell .premium-stat-card.ud-accent-indigo::before {
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-card {
+  background: rgba(30, 36, 64, 0.55) !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-color: rgba(129, 140, 248, 0.12) !important;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.25),
+    0 8px 28px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-card:hover {
+  border-color: rgba(129, 140, 248, 0.22) !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.3),
+    0 0 20px rgba(99, 102, 241, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ── Notification unread accent ── */
+.user-dashboard.user-workspace-shell .user-notif-row--unread {
+  border-left: 3px solid #6366f1;
+  padding-left: 10px !important;
+  background: rgba(238, 242, 255, 0.5);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-notif-row--unread {
+  border-left-color: #818cf8;
+  background: rgba(99, 102, 241, 0.06);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-notif-row {
+  border-bottom-color: rgba(99, 102, 241, 0.06) !important;
+}
+
+/* ── Status pulse dot ── */
+@keyframes udStatusPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  50% { opacity: 0.85; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
+}
+
+.user-dashboard.user-workspace-shell .ud-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+  animation: udStatusPulse 2s ease-in-out infinite;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-status-dot {
+  background: #4ade80;
+}
+
+/* ── Pill action button (View all) ── */
+.user-dashboard.user-workspace-shell .ud-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  background: rgba(99, 102, 241, 0.06);
+  color: #6366f1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(99, 102, 241, 0.06);
+}
+
+.user-dashboard.user-workspace-shell .ud-pill-btn:hover {
+  background: #6366f1;
+  color: #fff;
+  border-color: #6366f1;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+}
+
+.user-dashboard.user-workspace-shell .ud-pill-btn:active {
+  transform: translateY(0);
+}
+
+.user-dashboard.user-workspace-shell .ud-pill-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.user-dashboard.user-workspace-shell .ud-pill-btn:hover svg {
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-pill-btn {
+  background: rgba(129, 140, 248, 0.1);
+  border-color: rgba(129, 140, 248, 0.2);
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-pill-btn:hover {
+  background: #6366f1;
+  color: #fff;
+  border-color: #6366f1;
+  box-shadow: 0 6px 24px rgba(99, 102, 241, 0.35);
+}
+
+/* ── Skeleton stagger ── */
+.user-dashboard.user-workspace-shell .ud-skel-stagger > *:nth-child(1) { animation-delay: 0s; }
+.user-dashboard.user-workspace-shell .ud-skel-stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.user-dashboard.user-workspace-shell .ud-skel-stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.user-dashboard.user-workspace-shell .ud-skel-stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.user-dashboard.user-workspace-shell .ud-skel-stagger > *:nth-child(5) { animation-delay: 0.2s; }
+
+/* ── Skeleton shimmer (user dashboard) ── */
+@keyframes udShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.user-dashboard.user-workspace-shell .ud-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.1) 25%,
+    rgba(148, 163, 184, 0.2) 50%,
+    rgba(148, 163, 184, 0.1) 75%
+  ) !important;
+  background-size: 200% 100% !important;
+  animation: udShimmer 1.6s ease-in-out infinite !important;
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(99, 102, 241, 0.05) 25%,
+    rgba(99, 102, 241, 0.12) 50%,
+    rgba(99, 102, 241, 0.05) 75%
+  ) !important;
+  background-size: 200% 100% !important;
+}
+
+/* ── Loading placeholders ── */
+.user-dashboard.user-workspace-shell .ud-loading-placeholder {
+  animation: udPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes udPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ── Security card hover glow for light ── */
+.user-dashboard.user-workspace-shell .ud-security-card:hover {
+  box-shadow: 0 10px 36px rgba(99, 102, 241, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-security-card {
+  background: rgba(30, 36, 64, 0.55) !important;
+  border-color: rgba(129, 140, 248, 0.12) !important;
+  backdrop-filter: blur(14px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-security-card:hover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 24px rgba(99, 102, 241, 0.08);
+}
+
+/* ── Quick summary highlight row ── */
+.user-dashboard.user-workspace-shell .ud-summary-row--active {
+  background: rgba(99, 102, 241, 0.04);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .ud-summary-row--active {
+  background: rgba(99, 102, 241, 0.06);
+}

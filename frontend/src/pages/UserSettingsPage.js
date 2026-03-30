@@ -25,8 +25,8 @@ function loadUserSettings(email) {
   try {
     const key = email ? `cdeaas_settings_${email}` : 'cdeaas_settings';
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
-    return { darkMode: false, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false, ...saved };
-  } catch { return { darkMode: false, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false }; }
+    return { darkMode: true, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false, ...saved };
+  } catch { return { darkMode: true, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false }; }
 }
 
 function saveUserSettings(email, settings) {

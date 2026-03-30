@@ -22,6 +22,8 @@ class AuditLog(Base):
     id = Column(String(36), primary_key=True)  # UUID
     user_id = Column(String(36), nullable=False, index=True)
     event_type = Column(String(50), nullable=False, index=True)
+    # details JSON may include actor_id, actor_email, action, outcome, recorded_at,
+    # target_user_id, target_email (plus nested actor/target for compatibility).
     # Event types: LOGIN, LOGOUT, REGISTER, UPLOAD, ENCRYPTED_DOWNLOAD,
     #   OTP_GENERATED, OTP_VERIFIED, OTP_FAILED, OTP_RATE_LIMITED,
     #   ACCESS_REQUEST, ACCESS_APPROVED, ACCESS_REJECTED, ACCESS_REVOKED, ACCESS_DOWNLOAD,

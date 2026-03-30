@@ -38,7 +38,11 @@ from app.models.otp_verification import (
 from app.models.simulated_email import SimulatedEmail
 from app.models.security_alert import SecurityAlertModel
 from app.audit.logger import log_event
+from app.request_ip import client_ip
+from app.audit.query_filters import otp_fail_clause
 from app.services.email_service import send_otp_email, is_smtp_configured, OtpEmailSendError
+from app.services.otp_spike_notify import maybe_email_admins_on_otp_spike
+from app.services.security_policy import get_security_policy
 
 router = APIRouter()
 
@@ -137,16 +141,18 @@ def check_otp_rate_limit(db: Session, user_id: str) -> bool:
     from app.models.audit_log import AuditLog
 
     cutoff = datetime.utcnow() - timedelta(minutes=OTP_LOCKOUT_MINUTES)
+    policy_cfg = get_security_policy(db)
+    max_attempts = int(policy_cfg.get("alert_threshold", MAX_OTP_ATTEMPTS))
     recent_failures = (
         db.query(AuditLog)
         .filter(
             AuditLog.user_id == user_id,
-            AuditLog.event_type == "OTP_FAILED",
+            otp_fail_clause(),
             AuditLog.created_at >= cutoff,
         )
         .count()
     )
-    return recent_failures >= MAX_OTP_ATTEMPTS
+    return recent_failures >= max_attempts
 
 
 def generate_otp() -> str:
@@ -160,7 +166,7 @@ def hash_otp(otp: str) -> str:
     return hashlib.sha256(otp.encode()).hexdigest()
 
 
-def _create_otp_failure_alert(db: Session, user: User, reason: str, ip: str):
+def _create_otp_failure_alert(db: Session, user: User, reason: str, ip: Optional[str]):
     """
     Create a persistent security alert when OTP verification fails.
 
@@ -178,6 +184,23 @@ def _create_otp_failure_alert(db: Session, user: User, reason: str, ip: str):
         .filter(SecurityAlertModel.alert_type.in_(["BRUTE_FORCE_SUSPECTED", "MULTIPLE_OTP_FAILURES"]))
         .scalar()
     )
+
+    from app.models.audit_log import AuditLog
+
+    policy_cfg = get_security_policy(db)
+    alert_threshold = int(policy_cfg.get("alert_threshold", MAX_OTP_ATTEMPTS))
+    fail_cutoff = datetime.utcnow() - timedelta(hours=24)
+    failed_otp_count_24h = (
+        db.query(sqlfunc.count(AuditLog.id))
+        .filter(
+            AuditLog.user_id == user.id,
+            otp_fail_clause(),
+            AuditLog.created_at >= fail_cutoff,
+        )
+        .scalar()
+    ) or 0
+    if failed_otp_count_24h < alert_threshold:
+        return
 
     # Severity escalates with repeated failures
     if recent_failures >= 2:
@@ -235,12 +258,13 @@ def request_otp(
         raise HTTPException(status_code=400, detail="Invalid action_type for OTP.")
 
     if check_otp_rate_limit(db, current_user.id):
+        max_attempts = int(get_security_policy(db).get("alert_threshold", MAX_OTP_ATTEMPTS))
         log_event(
             db=db,
             user_id=current_user.id,
             event_type="OTP_RATE_LIMITED",
-            description=f"OTP request blocked: user {current_user.email} exceeded {MAX_OTP_ATTEMPTS} failed attempts in {OTP_LOCKOUT_MINUTES} min",
-            ip_address=request.client.host,
+            description=f"OTP request blocked: user {current_user.email} exceeded {max_attempts} failed attempts in {OTP_LOCKOUT_MINUTES} min",
+            ip_address=client_ip(request),
             details=f'{{"file_id": "{otp_request.file_id}", "action_type": "{action_type}", "reason": "rate_limited_request"}}',
             resource="/otp/request",
             outcome="BLOCKED",
@@ -344,11 +368,12 @@ def request_otp(
         user_id=current_user.id,
         event_type="OTP_GENERATED",
         description=f"OTP generated for {action_type}: {file.original_filename}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{otp_request.file_id}", "action_type": "{action_type}"}}',
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     return OTPResponse(
@@ -370,12 +395,13 @@ def verify_otp(
         raise HTTPException(status_code=400, detail="Invalid action_type for OTP.")
 
     if check_otp_rate_limit(db, current_user.id):
+        max_attempts = int(get_security_policy(db).get("alert_threshold", MAX_OTP_ATTEMPTS))
         log_event(
             db=db,
             user_id=current_user.id,
             event_type="OTP_RATE_LIMITED",
-            description=f"OTP verify blocked: user {current_user.email} exceeded {MAX_OTP_ATTEMPTS} failed attempts in {OTP_LOCKOUT_MINUTES} min",
-            ip_address=request.client.host,
+            description=f"OTP verify blocked: user {current_user.email} exceeded {max_attempts} failed attempts in {OTP_LOCKOUT_MINUTES} min",
+            ip_address=client_ip(request),
             details=f'{{"file_id": "{verify_request.file_id}", "action_type": "{action_type}", "reason": "rate_limited_verify"}}',
             resource="/otp/verify",
             outcome="BLOCKED",
@@ -405,30 +431,34 @@ def verify_otp(
         log_event(
             db=db,
             user_id=current_user.id,
-            event_type="OTP_FAILED",
+            event_type="OTP_FAIL",
             description=f"OTP verification failed ({action_type}): invalid code",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             details=f'{{"file_id": "{verify_request.file_id}", "action_type": "{action_type}"}}',
             resource="/otp/verify",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            actor_email=current_user.email,
         )
-        _create_otp_failure_alert(db, current_user, "invalid code", request.client.host)
+        _create_otp_failure_alert(db, current_user, "invalid code", client_ip(request))
+        maybe_email_admins_on_otp_spike(db)
         raise HTTPException(status_code=400, detail="Invalid OTP code")
 
     if datetime.utcnow() > otp_record.expires_at:
         log_event(
             db=db,
             user_id=current_user.id,
-            event_type="OTP_FAILED",
+            event_type="OTP_FAIL",
             description=f"OTP verification failed ({action_type}): code expired",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             details=f'{{"file_id": "{verify_request.file_id}", "action_type": "{action_type}"}}',
             resource="/otp/verify",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            actor_email=current_user.email,
         )
-        _create_otp_failure_alert(db, current_user, "expired code", request.client.host)
+        _create_otp_failure_alert(db, current_user, "expired code", client_ip(request))
+        maybe_email_admins_on_otp_spike(db)
         raise HTTPException(status_code=400, detail="OTP has expired")
 
     otp_record.is_used = True
@@ -440,13 +470,14 @@ def verify_otp(
     log_event(
         db=db,
         user_id=current_user.id,
-        event_type="OTP_VERIFIED",
+        event_type="OTP_SUCCESS",
         description=f"OTP verified for {action_type}: {resource_name}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{verify_request.file_id}", "action_type": "{action_type}"}}',
         resource=resource_name,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     # Only return iv/salt for decrypt (client needs them for client-side decryption)

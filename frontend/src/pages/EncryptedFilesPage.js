@@ -150,26 +150,17 @@ function EncryptedFilesPage({ onDecryptRequest }) {
     return types[ext] || { label: 'FILE', color: 'var(--text-muted)', bg: '#f8fafc' };
   };
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: 60, color: 'var(--text-muted)' }}>
-        <div style={{ width: 28, height: 28, border: '3px solid var(--border)', borderTop: '3px solid var(--navy)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-      </div>
-    );
-  }
-
   return (
     <div className="page-container admin-page-shell admin-tactile-page">
       <div style={styles.pageHeader}>
         <div style={{ flex: 1 }}>
           <h2 style={styles.pageTitle}>My Encrypted Files</h2>
           <p style={styles.subtitle}>
-            {files.length} encrypted file{files.length !== 1 ? 's' : ''} stored securely.
-            Only metadata is shown -- file content is encrypted and inaccessible to the server.
+            {loading ? 'Loading your files...' : `${files.length} encrypted file${files.length !== 1 ? 's' : ''} stored securely.`}
+            {' '}Only metadata is shown -- file content is encrypted and inaccessible to the server.
           </p>
         </div>
-        {/* Client-side search — filters files by name */}
-        {files.length > 0 && (
+        {!loading && files.length > 0 && (
           <input
             type="text"
             placeholder="Search files..."
@@ -195,8 +186,24 @@ function EncryptedFilesPage({ onDecryptRequest }) {
         </span>
       </div>
 
-      {(() => {
-        // Apply client-side search filter
+      {loading && (
+        <div style={styles.fileList}>
+          {[0,1,2,3].map(i => (
+            <div key={i} style={{ ...styles.fileCard, opacity: 1 - i * 0.15 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--border)', opacity: 0.5, animation: 'pulse 1.5s ease-in-out infinite', animationDelay: `${i * 120}ms` }} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ height: 14, width: '45%', borderRadius: 6, background: 'var(--border)', opacity: 0.4, marginBottom: 8 }} />
+                  <div style={{ height: 10, width: '30%', borderRadius: 4, background: 'var(--border)', opacity: 0.3 }} />
+                </div>
+                <div style={{ width: 80, height: 34, borderRadius: 10, background: 'var(--border)', opacity: 0.25 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!loading && (() => {
         const filtered = files.filter(f =>
           f.original_filename.toLowerCase().includes(search.toLowerCase())
         );

@@ -28,6 +28,7 @@ security architecture that would be masked by production infrastructure
 """
 
 from typing import Dict, List, Optional
+import logging
 import os
 
 # Folder with app/, venv/, .env (README: cd CDEaaS\CDEaaS — NOT the parent CDEaaS only).
@@ -201,7 +202,7 @@ app.include_router(notifications.router, prefix="/notifications", tags=["Notific
 
 
 # Import all models so SQLAlchemy knows about them, then create tables
-from app.models import User, EncryptedFile, OTPVerification, AuditLog, SimulatedEmail, AccessRequest, Notification, SecurityAlertModel
+from app.models import User, EncryptedFile, OTPVerification, AuditLog, SimulatedEmail, AccessRequest, Notification, SecurityAlertModel, SystemSetting
 
 _DB_SCHEMA_READY = False
 try:
@@ -219,8 +220,40 @@ except Exception as e:
 # ── Auto-migrate: add new columns to existing tables if missing ──
 from sqlalchemy import inspect, text
 
+_log_migrate = logging.getLogger(__name__)
+
+
+def _verify_core_schema() -> None:
+    """
+    Fail fast if legacy migrations left required columns missing.
+    Catches silent partial failures before routes hit ProgrammingError (500).
+    """
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    missing: List[str] = []
+    if "users" in tables:
+        cols = {c["name"] for c in inspector.get_columns("users")}
+        for name in ("is_suspended", "deleted_at"):
+            if name not in cols:
+                missing.append(f"users.{name}")
+    if "encrypted_files" in tables:
+        cols = {c["name"] for c in inspector.get_columns("encrypted_files")}
+        if "scheduled_delete_at" not in cols:
+            missing.append("encrypted_files.scheduled_delete_at")
+    if missing:
+        msg = (
+            "[Migration] Schema verification FAILED — missing: "
+            + ", ".join(missing)
+            + ". Run failed mid-migration or DATABASE_URL points at an old schema."
+        )
+        _log_migrate.error(msg)
+        raise RuntimeError(msg)
+
+
 def migrate_db():
     """Add any new columns/tables that don't exist yet in old databases."""
+    # SQLite accepts DATETIME; PostgreSQL does not — use TIMESTAMP for portable DDL.
+    dt_type = "TIMESTAMP"
     inspector = inspect(engine)
     if "encrypted_files" in inspector.get_table_names():
         existing = [col["name"] for col in inspector.get_columns("encrypted_files")]
@@ -238,7 +271,7 @@ def migrate_db():
         # ── Admin scheduled deletion columns ──
         with engine.connect() as conn:
             if "scheduled_delete_at" not in existing:
-                conn.execute(text("ALTER TABLE encrypted_files ADD COLUMN scheduled_delete_at DATETIME"))
+                conn.execute(text(f"ALTER TABLE encrypted_files ADD COLUMN scheduled_delete_at {dt_type}"))
                 conn.commit()
                 print("[Migration] Added scheduled_delete_at column to encrypted_files table")
             if "delete_reason" not in existing:
@@ -258,13 +291,30 @@ def migrate_db():
                 conn.commit()
                 print("[Migration] Added password_hash column to users table")
             if "is_suspended" not in existing:
-                conn.execute(text("ALTER TABLE users ADD COLUMN is_suspended BOOLEAN DEFAULT 0 NOT NULL"))
+                conn.execute(
+                    text("ALTER TABLE users ADD COLUMN is_suspended BOOLEAN DEFAULT false NOT NULL")
+                )
                 conn.commit()
                 print("[Migration] Added is_suspended column to users table")
             if "deleted_at" not in existing:
-                conn.execute(text("ALTER TABLE users ADD COLUMN deleted_at DATETIME"))
+                conn.execute(text(f"ALTER TABLE users ADD COLUMN deleted_at {dt_type}"))
                 conn.commit()
                 print("[Migration] Added deleted_at column to users table")
+    if "access_requests" in inspector.get_table_names():
+        existing = [col["name"] for col in inspector.get_columns("access_requests")]
+        with engine.connect() as conn:
+            if "approved_by_id" not in existing:
+                conn.execute(text("ALTER TABLE access_requests ADD COLUMN approved_by_id VARCHAR(36)"))
+                conn.commit()
+                print("[Migration] Added approved_by_id to access_requests")
+            if "approved_by_email" not in existing:
+                conn.execute(text("ALTER TABLE access_requests ADD COLUMN approved_by_email VARCHAR(255)"))
+                conn.commit()
+                print("[Migration] Added approved_by_email to access_requests")
+            if "approved_by_role" not in existing:
+                conn.execute(text("ALTER TABLE access_requests ADD COLUMN approved_by_role VARCHAR(20)"))
+                conn.commit()
+                print("[Migration] Added approved_by_role to access_requests")
     # Create security_alerts table if it doesn't exist (new in this version)
     if "security_alerts" not in inspector.get_table_names():
         SecurityAlertModel.__table__.create(bind=engine)
@@ -287,10 +337,18 @@ def migrate_db():
                 conn.commit()
                 print("[Migration] Added resource_id to otp_verifications")
 
+    _verify_core_schema()
+    _log_migrate.info("[Migration] Core schema verified (users + encrypted_files columns present).")
+
+
 try:
     migrate_db()
-except Exception as e:
-    print(f"[Migration] Warning: {e}")
+except Exception:
+    _log_migrate.exception(
+        "[Migration] FAILED — migration or schema verification did not complete. "
+        "See traceback; fix SQL/permissions. PostgreSQL requires TIMESTAMP (not DATETIME) for date columns."
+    )
+    raise
 
 
 ## ── Seed admin account ──────────────────────────────────────────

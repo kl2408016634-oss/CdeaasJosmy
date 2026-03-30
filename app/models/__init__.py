@@ -8,3 +8,4 @@ from app.models.simulated_email import SimulatedEmail
 from app.models.access_request import AccessRequest
 from app.models.notification import Notification
 from app.models.security_alert import SecurityAlertModel
+from app.models.system_setting import SystemSetting

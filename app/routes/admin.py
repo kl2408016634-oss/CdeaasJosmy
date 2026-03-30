@@ -17,13 +17,16 @@ Why admins can't decrypt (for viva):
 
 from fastapi import APIRouter, Depends, Query, Request, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, and_
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 import json
+import logging
 import os
 import uuid
+
+_logger = logging.getLogger(__name__)
 
 from app.database import get_db
 from app.auth.firebase_auth import require_admin
@@ -34,7 +37,15 @@ from app.models.access_request import AccessRequest
 from app.models.notification import Notification
 from app.models.security_alert import SecurityAlertModel
 from app.audit.logger import log_event
+from app.request_ip import client_ip
+from app.audit.query_filters import (
+    login_success_clause,
+    otp_fail_clause,
+    file_upload_clause,
+    file_download_clause,
+)
 from app.services.email_service import send_otp_email, is_smtp_configured, send_plain_email
+from app.services.security_policy import get_security_policy, set_security_policy
 from app.routes.otp import verify_otp_completed
 from app.models.otp_verification import OTP_ACTION_ACCESS_APPROVE, OTP_ACTION_REVOKE_ACCESS
 from app import s3_http
@@ -71,7 +82,8 @@ def _should_log_admin_access(admin_id: str, db) -> bool:
     # DB check: find the most recent LOGIN for this admin
     last_login = (
         db.query(AuditLog.created_at)
-        .filter(AuditLog.user_id == admin_id, AuditLog.event_type == "LOGIN")
+        .filter(AuditLog.user_id == admin_id)
+        .filter(login_success_clause())
         .order_by(AuditLog.created_at.desc())
         .first()
     )
@@ -139,10 +151,10 @@ class DashboardMetrics(BaseModel):
     Aggregated metrics for the admin dashboard. No sensitive data.
 
     Naming:
-    - total_*_events: all-time audit counts across all users (LOGIN / UPLOAD / ENCRYPTED_DOWNLOAD).
+    - total_*_events: all-time audit counts across all users (LOGIN_SUCCESS / FILE_UPLOAD / FILE_DOWNLOAD, incl. legacy types).
     - recent_logins / recent_uploads / recent_decryptions: legacy aliases, same values as totals.
     - Trends: last 7 calendar days in UTC, all users combined.
-    - failed_otp_attempts: rolling last 24h UTC, OTP_FAILED audit rows, all users.
+    - failed_otp_attempts: rolling last 24h UTC, OTP_FAIL / OTP_FAILED audit rows, all users.
     - new_alert_count: security_alerts with status NEW (badge).
     - active_alert_count: NEW + SEEN + REVIEWED (not yet RESOLVED).
     - metric_windows: human-readable scope/window per field (for UI tooltips).
@@ -169,6 +181,16 @@ class DashboardMetrics(BaseModel):
     recent_activity: list = Field(default_factory=list)
     metric_windows: dict = Field(default_factory=dict)
     dashboard_risk_policy: dict = Field(default_factory=dict)
+
+
+class SecurityPolicyResponse(BaseModel):
+    alert_threshold: int
+    auto_lock_threshold: int
+
+
+class SecurityPolicyUpdateRequest(BaseModel):
+    alert_threshold: int = Field(ge=1, le=100)
+    auto_lock_threshold: int = Field(ge=1, le=100)
 
 
 class SecurityAlertResponse(BaseModel):
@@ -248,16 +270,24 @@ def _send_admin_email(recipient_email: str, subject: str, body_text: str):
     """
     Send an email notification for admin actions (file deletion, etc.).
     Uses Resend or SMTP (same as OTP). Returns False if not configured or send fails.
+    Failures are logged; callers must not rely on email for API success.
     """
     if not is_smtp_configured():
+        _logger.warning("Admin email skipped: not configured (recipient=%s subject=%s)", recipient_email, subject)
         return False
     try:
         ok = send_plain_email(recipient_email, subject, body_text)
         if not ok:
-            print(f"[EMAIL ERROR] Admin notification to {recipient_email}: send failed")
+            _logger.warning("Admin email send failed (recipient=%s subject=%s)", recipient_email, subject)
         return ok
     except Exception as e:
-        print(f"[EMAIL ERROR] Admin notification to {recipient_email}: {e}")
+        _logger.warning(
+            "Admin email exception (recipient=%s subject=%s): %s",
+            recipient_email,
+            subject,
+            e,
+            exc_info=True,
+        )
         return False
 
 
@@ -276,7 +306,7 @@ def get_dashboard_metrics(
     never individual file contents or encryption details.
     """
     # Log ADMIN_ACCESS once per session (throttled to prevent timeline pollution)
-    # Strict event order: LOGIN → OTP_VERIFIED → ADMIN_ACCESS → ...
+    # Strict event order: LOGIN_SUCCESS → OTP_SUCCESS → ADMIN_ACCESS → ...
     # We only log this on the FIRST dashboard access per session window.
     # The db check ensures ADMIN_ACCESS NEVER appears before LOGIN.
     if _should_log_admin_access(admin.id, db):
@@ -285,10 +315,11 @@ def get_dashboard_metrics(
             user_id=admin.id,
             event_type="ADMIN_ACCESS",
             description="Admin accessed dashboard",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/admin/dashboard",
             outcome="SUCCESS",
             user_agent=request.headers.get("user-agent"),
+            actor_email=admin.email,
         )
 
     total_users = db.query(func.count(User.id)).filter(User.deleted_at.is_(None)).scalar()
@@ -305,19 +336,13 @@ def get_dashboard_metrics(
 
     # All-time audit event totals (all users — aggregates for admin overview)
     total_login_events = (
-        db.query(func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "LOGIN")
-        .scalar()
+        db.query(func.count(AuditLog.id)).filter(login_success_clause()).scalar()
     ) or 0
     total_upload_events = (
-        db.query(func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "UPLOAD")
-        .scalar()
+        db.query(func.count(AuditLog.id)).filter(file_upload_clause()).scalar()
     ) or 0
     total_decryption_events = (
-        db.query(func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "ENCRYPTED_DOWNLOAD")
-        .scalar()
+        db.query(func.count(AuditLog.id)).filter(file_download_clause()).scalar()
     ) or 0
     # Legacy field names (same values; kept for older frontend bundles)
     recent_logins = total_login_events
@@ -327,37 +352,45 @@ def get_dashboard_metrics(
     # OTP failures — rolling last 24h UTC (dashboard monitoring window)
     failed_otp_attempts = (
         db.query(func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "OTP_FAILED")
+        .filter(otp_fail_clause())
         .filter(AuditLog.created_at >= datetime.utcnow() - timedelta(hours=24))
         .scalar()
     ) or 0
 
     # ── 7-day activity trends ─────────────────────────────
-    # Dev performance: Combined into a single query instead of three separate
-    # queries.  One table scan with GROUP BY (event_type, day) instead of three.
     today = datetime.utcnow().date()
-    _trend_types = ["LOGIN", "UPLOAD", "OTP_FAILED"]
-    _trend_rows = (
-        db.query(
-            AuditLog.event_type,
-            func.date(AuditLog.created_at).label("day"),
-            func.count(AuditLog.id).label("cnt"),
+    week_start_dt = datetime.combine(today - timedelta(days=6), datetime.min.time())
+
+    def _day_counts(event_filter):
+        rows = (
+            db.query(func.date(AuditLog.created_at).label("day"), func.count(AuditLog.id))
+            .filter(event_filter)
+            .filter(AuditLog.created_at >= week_start_dt)
+            .group_by(func.date(AuditLog.created_at))
+            .all()
         )
-        .filter(AuditLog.event_type.in_(_trend_types))
-        .filter(func.date(AuditLog.created_at) >= (today - timedelta(days=6)).isoformat())
-        .group_by(AuditLog.event_type, func.date(AuditLog.created_at))
-        .all()
-    )
-    _trend_maps = {t: {} for t in _trend_types}
-    for row in _trend_rows:
-        _trend_maps[row.event_type][row.day] = row.cnt
+        day_map = {}
+        for r in rows:
+            day_key = r.day
+            # SQLite often returns DATE aggregates as 'YYYY-MM-DD' strings.
+            # Normalize to datetime.date so trend lookups are consistent across DB engines.
+            if isinstance(day_key, str):
+                try:
+                    day_key = datetime.strptime(day_key, "%Y-%m-%d").date()
+                except ValueError:
+                    continue
+            elif isinstance(day_key, datetime):
+                day_key = day_key.date()
+            if isinstance(day_key, date):
+                day_map[day_key] = r[1]
+        return day_map
 
     def _trend_list(day_map):
-        return [day_map.get((today - timedelta(days=6 - i)).isoformat(), 0) for i in range(7)]
+        return [day_map.get(today - timedelta(days=6 - i), 0) for i in range(7)]
 
-    login_trend = _trend_list(_trend_maps["LOGIN"])
-    upload_trend = _trend_list(_trend_maps["UPLOAD"])
-    otp_fail_trend = _trend_list(_trend_maps["OTP_FAILED"])
+    login_trend = _trend_list(_day_counts(login_success_clause()))
+    upload_trend = _trend_list(_day_counts(file_upload_clause()))
+    otp_fail_trend = _trend_list(_day_counts(otp_fail_clause()))
 
     # ── Security level breakdown ──────────────────────────
     sec_rows = (
@@ -422,26 +455,28 @@ def get_dashboard_metrics(
         "total_users": "non_deleted_users",
         "total_files": "all_time",
         "total_audit_events": "all_time",
-        "total_login_events": "all_time_audit_event_LOGIN",
-        "total_upload_events": "all_time_audit_event_UPLOAD",
-        "total_decryption_events": "all_time_audit_event_ENCRYPTED_DOWNLOAD",
+        "total_login_events": "all_time_audit_login_success_plus_legacy",
+        "total_upload_events": "all_time_audit_FILE_UPLOAD_plus_legacy_UPLOAD",
+        "total_decryption_events": "all_time_audit_FILE_DOWNLOAD_plus_legacy_ENCRYPTED_DOWNLOAD",
         "recent_logins": "alias_total_login_events",
         "recent_uploads": "alias_total_upload_events",
         "recent_decryptions": "alias_total_decryption_events",
-        "failed_otp_attempts": "rolling_24h_utc_audit_event_OTP_FAILED",
-        "login_trend": "last_7_calendar_days_utc_audit_LOGIN",
-        "upload_trend": "last_7_calendar_days_utc_audit_UPLOAD",
-        "otp_fail_trend": "last_7_calendar_days_utc_audit_OTP_FAILED",
+        "failed_otp_attempts": "rolling_24h_utc_audit_OTP_FAIL_plus_legacy",
+        "login_trend": "last_7_calendar_days_utc_login_success_plus_legacy",
+        "upload_trend": "last_7_calendar_days_utc_FILE_UPLOAD_plus_legacy",
+        "otp_fail_trend": "last_7_calendar_days_utc_OTP_FAIL_plus_legacy",
         "new_alert_count": "security_alerts_status_NEW",
         "active_alert_count": "security_alerts_status_NEW_or_SEEN_or_REVIEWED",
         "pending_deletions": "encrypted_files_scheduled_delete_at_in_future",
         "recent_activity": "last_8_non_ADMIN_ACCESS_audit_rows",
     }
 
-    _FAIL_OTP_HIGH_THRESHOLD = 5
+    policy_cfg = get_security_policy(db)
+    _FAIL_OTP_HIGH_THRESHOLD = int(policy_cfg.get("alert_threshold", 5))
     dashboard_risk_policy = {
         "failed_otp_window_hours": 24,
         "failed_otp_high_if_strictly_greater_than": _FAIL_OTP_HIGH_THRESHOLD,
+        "auto_lock_suggestion_threshold": int(policy_cfg.get("auto_lock_threshold", 10)),
         "risk_high_any_new_alerts": True,
         "risk_high_any_pending_deletions": True,
         "trend_card_delta_note": "percent_change_first_half_vs_second_half_of_same_7_day_series",
@@ -470,6 +505,39 @@ def get_dashboard_metrics(
         metric_windows=metric_windows,
         dashboard_risk_policy=dashboard_risk_policy,
     )
+
+
+@router.get("/security-policy", response_model=SecurityPolicyResponse)
+def get_admin_security_policy(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    _ = admin
+    return SecurityPolicyResponse(**get_security_policy(db))
+
+
+@router.put("/security-policy", response_model=SecurityPolicyResponse)
+def update_admin_security_policy(
+    body: SecurityPolicyUpdateRequest,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    saved = set_security_policy(db, body.alert_threshold, body.auto_lock_threshold)
+    log_event(
+        db=db,
+        user_id=admin.id,
+        event_type="ADMIN_POLICY_UPDATE",
+        description=(
+            f"Admin {admin.email} updated security policy: "
+            f"alert_threshold={saved['alert_threshold']}, auto_lock_threshold={saved['auto_lock_threshold']}"
+        ),
+        ip_address=client_ip(request),
+        resource="/admin/security-policy",
+        outcome="SUCCESS",
+        user_agent=request.headers.get("user-agent"),
+    )
+    return SecurityPolicyResponse(**saved)
 
 
 @router.get("/audit-logs", response_model=List[AuditLogResponse])
@@ -524,7 +592,7 @@ def get_audit_logs(
     # CRITICAL: Sort by server-side timestamp (created_at), descending.
     # Never sort by ID — IDs are UUIDs and do not reflect chronological order.
     # This ensures the audit timeline displays events in correct sequence:
-    # LOGIN → OTP_VERIFIED → ADMIN_ACCESS → FILE_UPLOAD → ...
+    # LOGIN_SUCCESS → OTP_SUCCESS → ADMIN_ACCESS → FILE_UPLOAD → ...
     rows = query.order_by(AuditLog.created_at.desc()).limit(limit).all()
 
     # Convert Row objects to dicts for the response model
@@ -569,7 +637,7 @@ def export_audit_logs_csv(
         user_id=admin.id,
         event_type="AUDIT_EXPORT",
         description=f"Admin {admin.email} exported audit logs as CSV (filters: event_type={event_type}, user_id={user_id}, resource={resource})",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource="/admin/audit-logs/export",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -653,17 +721,17 @@ def list_users(
     )
     upload_counts = dict(
         db.query(AuditLog.user_id, func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "UPLOAD")
+        .filter(file_upload_clause())
         .group_by(AuditLog.user_id).all()
     )
     decrypt_counts = dict(
         db.query(AuditLog.user_id, func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "ENCRYPTED_DOWNLOAD")
+        .filter(file_download_clause())
         .group_by(AuditLog.user_id).all()
     )
     otp_fail_counts = dict(
         db.query(AuditLog.user_id, func.count(AuditLog.id))
-        .filter(AuditLog.event_type == "OTP_FAILED")
+        .filter(otp_fail_clause())
         .group_by(AuditLog.user_id).all()
     )
 
@@ -674,8 +742,6 @@ def list_users(
     # As audit_logs grows (hundreds → thousands of rows), this became the
     # slowest query on the admin panel.  The subquery below fetches at most
     # one row per user, keeping the result set bounded by user count.
-    from sqlalchemy import and_
-
     latest_sub = (
         db.query(
             AuditLog.user_id,
@@ -701,6 +767,8 @@ def list_users(
     user_last_activity = {log.user_id: log.created_at for log in latest_logs}
 
     now = datetime.utcnow()
+    policy_cfg = get_security_policy(db)
+    auto_lock_threshold = int(policy_cfg.get("auto_lock_threshold", 10))
     result = []
     for u in users:
         failed = otp_fail_counts.get(u.id, 0)
@@ -708,7 +776,7 @@ def list_users(
 
         # Derive status from activity and OTP failures.
         # Admin accounts are not labeled "flagged" from OTP thresholds in this user list UI.
-        if u.role != "admin" and failed >= 3:
+        if u.role != "admin" and failed >= auto_lock_threshold:
             status = "flagged"
         elif last_act is None:
             status = "inactive"
@@ -763,7 +831,7 @@ def suspend_user(
         user_id=admin.id,
         event_type="USER_SUSPENDED",
         description=f"User {target.email} suspended by admin {admin.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=target.email,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -774,7 +842,7 @@ def suspend_user(
         user_id=admin.id,
         event_type="ADMIN_USER_SUSPEND",
         description=f"Admin {admin.email} suspended user {target.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/users/{user_id}/suspend",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -801,7 +869,7 @@ def activate_user(
         user_id=admin.id,
         event_type="USER_ACTIVATED",
         description=f"User {target.email} activated by admin {admin.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=target.email,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -812,7 +880,7 @@ def activate_user(
         user_id=admin.id,
         event_type="ADMIN_USER_ACTIVATE",
         description=f"Admin {admin.email} activated user {target.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/users/{user_id}/activate",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -843,7 +911,7 @@ def assign_user_role(
         user_id=admin.id,
         event_type="ADMIN_USER_ROLE",
         description=f"Admin {admin.email} changed role for {target.email}: {old_role} → {body.role}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/users/{user_id}/role",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -876,13 +944,25 @@ def delete_user(
     log_event(
         db=db,
         user_id=admin.id,
-        event_type="ADMIN_USER_DELETE",
+        event_type="DELETE_USER",
         description=f"Admin {admin.email} soft-deleted user {target.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/users/{user_id}/delete",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=admin.email,
+        target_user_id=target.id,
+        target_email=target.email,
     )
+    if not _send_admin_email(
+        target.email,
+        "CDEaaS — your account was deactivated",
+        (
+            f"Your CDEaaS account ({target.email}) has been deactivated by an administrator.\n"
+            f"You can no longer sign in. If you think this is a mistake, contact your administrator.\n"
+        ),
+    ):
+        _logger.warning("DELETE_USER deactivation email not delivered to %s", target.email)
     return {"message": "User deleted", "email": target.email}
 
 
@@ -907,7 +987,7 @@ def restore_user(
         user_id=admin.id,
         event_type="ADMIN_USER_RESTORE",
         description=f"Admin {admin.email} restored user {target.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/users/{user_id}/restore",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -996,6 +1076,9 @@ def admin_approve_access(
 
     access_req.status = "APPROVED"
     access_req.expiry_time = datetime.utcnow() + timedelta(hours=body.expiry_hours)
+    access_req.approved_by_id = admin.id
+    access_req.approved_by_email = admin.email
+    access_req.approved_by_role = "admin"
 
     file = db.query(EncryptedFile).filter(EncryptedFile.id == access_req.file_id).first()
     requester = db.query(User).filter(User.id == access_req.requester_id).first()
@@ -1016,7 +1099,7 @@ def admin_approve_access(
         user_id=admin.id,
         event_type="ACCESS_APPROVED",
         description=f"Access to '{file.original_filename}' approved for {requester.email} by admin {admin.email} (expires in {body.expiry_hours}h)",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1027,7 +1110,7 @@ def admin_approve_access(
         user_id=admin.id,
         event_type="ADMIN_ACCESS_APPROVE",
         description=f"Admin {admin.email} approved access to '{file.original_filename}' for {requester.email} (expires in {body.expiry_hours}h)",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1077,7 +1160,7 @@ def admin_revoke_access(
         user_id=admin.id,
         event_type="ACCESS_REVOKED",
         description=f"Access to '{file.original_filename}' revoked for {requester.email} by admin {admin.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1088,7 +1171,7 @@ def admin_revoke_access(
         user_id=admin.id,
         event_type="ADMIN_ACCESS_REVOKE",
         description=f"Admin {admin.email} revoked access to '{file.original_filename}' for {requester.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1123,7 +1206,7 @@ def admin_extend_access(
         user_id=admin.id,
         event_type="ADMIN_ACCESS_EXTEND",
         description=f"Admin {admin.email} extended access to '{file.original_filename}' for {requester.email} by {body.extension_hours}h",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename if file else "—",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1248,7 +1331,7 @@ def review_alert(
         user_id=admin.id,
         event_type="SECURITY_ALERT_REVIEWED",
         description=f"Admin reviewed alert: {alert.alert_type} for {alert.user_email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/alerts/{alert_id}/review",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1283,7 +1366,7 @@ def resolve_alert(
         user_id=admin.id,
         event_type="SECURITY_ALERT_RESOLVED",
         description=f"Admin resolved alert: {alert.alert_type} for {alert.user_email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=f"/admin/alerts/{alert_id}/resolve",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1456,7 +1539,7 @@ def schedule_file_delete(
         user_id=admin.id,
         event_type="FILE_DELETE_SCHEDULED",
         description=f"File scheduled for deletion: '{file.original_filename}' (owner: {owner.email if owner else '—'}) in {body.grace_period_days} days. Reason: {body.reason}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}", "grace_period_days": {body.grace_period_days}}}',
         resource=file.original_filename,
         outcome="SUCCESS",
@@ -1467,7 +1550,7 @@ def schedule_file_delete(
         user_id=admin.id,
         event_type="ADMIN_SCHEDULE_DELETE",
         description=f"Admin {admin.email} scheduled deletion of '{file.original_filename}' (owner: {owner.email if owner else '—'}) in {body.grace_period_days} days. Reason: {body.reason}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1544,7 +1627,7 @@ def cancel_file_delete(
         user_id=admin.id,
         event_type="FILE_DELETE_CANCELED",
         description=f"Scheduled deletion cancelled for '{file.original_filename}' (owner: {owner.email if owner else '—'}) by admin {admin.email}. Original reason: {old_reason}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1555,7 +1638,7 @@ def cancel_file_delete(
         user_id=admin.id,
         event_type="ADMIN_CANCEL_DELETE",
         description=f"Admin {admin.email} cancelled scheduled deletion of '{file.original_filename}' (owner: {owner.email if owner else '—'}). Original reason was: {old_reason}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource=file.original_filename,
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
@@ -1654,7 +1737,7 @@ def force_delete_file(
         user_id=admin.id,
         event_type="FILE_DELETE_EXECUTED",
         description=f"File permanently deleted: '{filename}' (owner: {owner.email if owner else '—'})",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=json.dumps(delete_details),
         resource=filename,
         outcome="SUCCESS",
@@ -1665,7 +1748,7 @@ def force_delete_file(
         user_id=admin.id,
         event_type="ADMIN_FORCE_DELETE",
         description="Admin force deleted encrypted file",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{file_id}", "filename": "{filename}"}}',
         resource=filename,
         outcome="SUCCESS",
@@ -1783,12 +1866,14 @@ def _generate_pattern_alerts(db: Session):
     # This catches BOTH new and historical failures
     failed_otps = (
         db.query(AuditLog.user_id, func.count(AuditLog.id).label("cnt"))
-        .filter(AuditLog.event_type == "OTP_FAILED")
+        .filter(otp_fail_clause())
         .group_by(AuditLog.user_id)
         .all()
     )
+    policy_cfg = get_security_policy(db)
+    alert_threshold = int(policy_cfg.get("alert_threshold", 5))
     for user_id, count in failed_otps:
-        if count >= 3:
+        if count >= max(alert_threshold, 1):
             _create(
                 "BRUTE_FORCE_SUSPECTED", "HIGH",
                 f"User {_email(user_id)} has {count} failed OTP attempts — possible brute-force attack on file decryption",
@@ -1805,7 +1890,7 @@ def _generate_pattern_alerts(db: Session):
     seven_days_ago = datetime.utcnow() - timedelta(days=7)
     login_ip_rows = (
         db.query(AuditLog.user_id, AuditLog.ip_address)
-        .filter(AuditLog.event_type == "LOGIN")
+        .filter(login_success_clause())
         .filter(AuditLog.created_at >= seven_days_ago)
         .filter(AuditLog.ip_address.isnot(None))
         .all()
@@ -1825,7 +1910,7 @@ def _generate_pattern_alerts(db: Session):
     # ── High Upload Volume ────────────────────────────────
     recent_uploads = (
         db.query(AuditLog.user_id, func.count(AuditLog.id).label("count"))
-        .filter(AuditLog.event_type == "UPLOAD")
+        .filter(file_upload_clause())
         .group_by(AuditLog.user_id)
         .having(func.count(AuditLog.id) > 20)
         .all()
@@ -1841,7 +1926,7 @@ def _generate_pattern_alerts(db: Session):
     one_hour_ago = datetime.utcnow() - timedelta(hours=1)
     rapid_rows = (
         db.query(AuditLog.user_id, func.count(AuditLog.id).label("cnt"))
-        .filter(AuditLog.event_type == "ENCRYPTED_DOWNLOAD")
+        .filter(file_download_clause())
         .filter(AuditLog.created_at >= one_hour_ago)
         .group_by(AuditLog.user_id)
         .having(func.count(AuditLog.id) >= 5)
@@ -1859,7 +1944,7 @@ def _generate_pattern_alerts(db: Session):
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)
     recent_login_uids = (
         db.query(AuditLog.user_id)
-        .filter(AuditLog.event_type == "LOGIN")
+        .filter(login_success_clause())
         .filter(AuditLog.created_at >= one_day_ago)
         .distinct()
         .all()
@@ -1868,7 +1953,7 @@ def _generate_pattern_alerts(db: Session):
         prev = (
             db.query(AuditLog.created_at)
             .filter(AuditLog.user_id == uid)
-            .filter(AuditLog.event_type == "LOGIN")
+            .filter(login_success_clause())
             .filter(AuditLog.created_at < one_day_ago)
             .order_by(AuditLog.created_at.desc())
             .first()

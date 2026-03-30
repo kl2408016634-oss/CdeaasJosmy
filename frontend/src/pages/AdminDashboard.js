@@ -112,6 +112,12 @@ function AdminDashboard() {
   const [lastRefresh, setLastRefresh] = useState(new Date());
 
   useEffect(() => { loadMetrics(); }, []);
+  useEffect(() => {
+    const id = setInterval(() => {
+      loadMetrics();
+    }, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const loadMetrics = async () => {
     try {
@@ -141,14 +147,24 @@ function AdminDashboard() {
 
   const eventColors = {
     UPLOAD: 'var(--blue)',
+    FILE_UPLOAD: 'var(--blue)',
     LOGIN: 'var(--green)',
+    LOGIN_SUCCESS: 'var(--green)',
+    LOGIN_FAIL: 'var(--red)',
     OTP_VERIFIED: 'var(--green)',
+    OTP_SUCCESS: 'var(--green)',
     OTP_GENERATED: '#ea580c',
     OTP_FAILED: 'var(--red)',
+    OTP_FAIL: 'var(--red)',
     DECRYPT_REQUEST: 'var(--blue)',
+    ENCRYPTED_DOWNLOAD: 'var(--blue)',
+    FILE_DOWNLOAD: 'var(--blue)',
     ADMIN_ACCESS: '#ea580c',
     SECURITY_ALERT: 'var(--red)',
     FILE_DELETED: 'var(--red)',
+    FILE_DELETE: 'var(--red)',
+    DELETE_USER: 'var(--red)',
+    ACCESS_REQUEST: '#6366f1',
   };
 
   const days = (() => {
@@ -247,7 +263,7 @@ function AdminDashboard() {
       <div style={st.toolbar} className="admin-dash-fade-up">
         <div>
           <p style={st.toolbarHint}>
-            Monitoring only (no file decryption) · Platform-wide metrics · Data fetched {lastRefresh.toLocaleTimeString('en-IE')} (local time)
+            Platform-wide metrics · Last updated: {lastRefresh.toLocaleTimeString('en-IE')} (local time)
           </p>
         </div>
         <button type="button" onClick={loadMetrics} style={st.refreshBtn} className="admin-dash-btn-premium" title="Refresh metrics">

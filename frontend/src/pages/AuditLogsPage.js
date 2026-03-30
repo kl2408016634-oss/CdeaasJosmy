@@ -25,14 +25,15 @@ const ITEMS_PER_PAGE = 15;
 /** UI-only subtitle for audit insight header (derived from event_type). */
 function getEventCategorySubtitle(eventType) {
   if (!eventType) return 'System event';
-  if (['LOGIN', 'LOGOUT', 'REGISTER'].includes(eventType)) return 'Authentication event';
+  if (['LOGIN', 'LOGIN_SUCCESS', 'LOGIN_FAIL', 'LOGOUT', 'REGISTER'].includes(eventType)) return 'Authentication event';
   if (eventType.startsWith('OTP_')) return 'One-time password event';
   if (eventType.startsWith('ACCESS_')) return 'File access event';
   if (eventType.startsWith('ADMIN_')) return 'Administration event';
   if (eventType.includes('SECURITY_ALERT')) return 'Security event';
   if (eventType.startsWith('USER_')) return 'User lifecycle event';
-  if (eventType.startsWith('FILE_DELETE')) return 'File deletion event';
-  if (eventType === 'UPLOAD' || eventType === 'ENCRYPTED_DOWNLOAD' || eventType === 'CLIENT_DECRYPT_COMPLETE') return 'File transfer event';
+  if (eventType === 'DELETE_USER' || eventType.startsWith('ADMIN_USER_')) return 'User lifecycle event';
+  if (eventType.startsWith('FILE_DELETE') || eventType === 'FILE_DELETED') return 'File deletion event';
+  if (['UPLOAD', 'FILE_UPLOAD', 'ENCRYPTED_DOWNLOAD', 'FILE_DOWNLOAD', 'CLIENT_DECRYPT_COMPLETE'].includes(eventType)) return 'File transfer event';
   if (eventType === 'AUDIT_EXPORT') return 'Compliance export event';
   return 'System event';
 }
@@ -126,15 +127,16 @@ function AuditLogsPage() {
   }, [selectedLogId]);
 
   const eventTypes = [
-    '', 'LOGIN', 'LOGOUT', 'REGISTER', 'UPLOAD', 'ENCRYPTED_DOWNLOAD', 'CLIENT_DECRYPT_COMPLETE',
-    'OTP_GENERATED', 'OTP_VERIFIED', 'OTP_FAILED', 'OTP_RATE_LIMITED',
+    '', 'LOGIN', 'LOGIN_SUCCESS', 'LOGIN_FAIL', 'LOGOUT', 'REGISTER',
+    'UPLOAD', 'FILE_UPLOAD', 'ENCRYPTED_DOWNLOAD', 'FILE_DOWNLOAD', 'CLIENT_DECRYPT_COMPLETE',
+    'OTP_GENERATED', 'OTP_VERIFIED', 'OTP_SUCCESS', 'OTP_FAILED', 'OTP_FAIL', 'OTP_RATE_LIMITED',
     'ACCESS_REQUEST', 'ACCESS_APPROVED', 'ACCESS_REJECTED', 'ACCESS_REVOKED', 'ACCESS_DOWNLOAD',
     'USER_SUSPENDED', 'USER_ACTIVATED',
-    'FILE_DELETE_SCHEDULED', 'FILE_DELETE_CANCELED', 'FILE_DELETE_EXECUTED',
+    'FILE_DELETE_SCHEDULED', 'FILE_DELETE_CANCELED', 'FILE_DELETE_EXECUTED', 'FILE_DELETED', 'FILE_DELETE',
     'SECURITY_ALERT_CREATED', 'SECURITY_ALERT_REVIEWED', 'SECURITY_ALERT_RESOLVED',
     'ADMIN_ACCESS', 'ADMIN_SCHEDULE_DELETE', 'ADMIN_CANCEL_DELETE', 'ADMIN_FORCE_DELETE',
     'ADMIN_ACCESS_APPROVE', 'ADMIN_ACCESS_REVOKE', 'ADMIN_ACCESS_EXTEND',
-    'ADMIN_USER_SUSPEND', 'ADMIN_USER_ACTIVATE', 'ADMIN_USER_ROLE',
+    'ADMIN_USER_SUSPEND', 'ADMIN_USER_ACTIVATE', 'ADMIN_USER_ROLE', 'DELETE_USER',
     'AUDIT_EXPORT',
   ];
 
@@ -190,7 +192,7 @@ function AuditLogsPage() {
   const extractResource = (desc, eventType) => {
     if (!desc) return '—';
     // For login/register events, the resource is the auth endpoint
-    if (eventType === 'LOGIN') {
+    if (eventType === 'LOGIN' || eventType === 'LOGIN_SUCCESS' || eventType === 'LOGIN_FAIL') {
       if (desc.includes('registered')) return '/auth/register';
       return '/auth/login';
     }

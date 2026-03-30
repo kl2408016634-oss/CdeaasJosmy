@@ -18,6 +18,7 @@
 let __CDEAA_API_BASE_SOURCE = 'default';
 
 function resolveApiBaseUrl() {
+  let base = null;
   if (typeof window !== 'undefined') {
     const ov = window.__CDEAA_API_URL_OVERRIDE__;
     if (ov != null && String(ov).trim() !== '') {
@@ -27,20 +28,38 @@ function resolveApiBaseUrl() {
         .replace(/\/$/, '');
       if (/^https?:\/\//i.test(o)) {
         __CDEAA_API_BASE_SOURCE = 'runtime-override(index.html)';
-        return o;
+        base = o;
       }
     }
   }
-  const raw = String(process.env.REACT_APP_API_URL ?? '')
-    .replace(/\r/g, '')
-    .trim()
-    .replace(/\/$/, '');
-  if (raw) {
-    __CDEAA_API_BASE_SOURCE = 'REACT_APP_API_URL';
-    return raw;
+  if (base == null) {
+    const raw = String(process.env.REACT_APP_API_URL ?? '')
+      .replace(/\r/g, '')
+      .trim()
+      .replace(/\/$/, '');
+    if (raw) {
+      __CDEAA_API_BASE_SOURCE = 'REACT_APP_API_URL';
+      base = raw;
+    } else {
+      __CDEAA_API_BASE_SOURCE = 'default';
+      base = 'http://127.0.0.1:8000';
+    }
   }
-  __CDEAA_API_BASE_SOURCE = 'default';
-  return 'http://127.0.0.1:8000';
+  // Dev: never call FastAPI paths on the CRA origin (fixes /auth/me → localhost:3000).
+  if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
+    try {
+      const p = window.location.protocol;
+      if ((p === 'http:' || p === 'https:') && /^https?:\/\//i.test(String(base))) {
+        if (new URL(base).origin === window.location.origin) {
+          __CDEAA_API_BASE_SOURCE = 'dev-spa-origin-rewritten-to-backend';
+          base = 'http://127.0.0.1:8000';
+        }
+      }
+    } catch {
+      /* keep base */
+    }
+  }
+  return base;
 }
 
 /**
@@ -145,6 +164,12 @@ function debugLogAuth(endpoint, token) {
 
 /** Thin wrapper around fetch (same signature as the global). */
 async function _fetchApi(url, init) {
+  if (typeof window !== 'undefined') {
+    const p = window.location.protocol;
+    if (p !== 'http:' && p !== 'https:') {
+      throw new Error('CDEaaS: API calls require an http(s) page context');
+    }
+  }
   try {
     return await fetch(url, init);
   } catch (err) {
@@ -626,6 +651,26 @@ export async function getMyApprovedFiles() {
  */
 export async function getAdminDashboard() {
   return apiRequest('/admin/dashboard');
+}
+
+/**
+ * Get runtime security policy thresholds used by backend OTP/alerts.
+ */
+export async function getAdminSecurityPolicy() {
+  return apiRequest('/admin/security-policy');
+}
+
+/**
+ * Update runtime security policy thresholds (admin only).
+ */
+export async function updateAdminSecurityPolicy(alertThreshold, autoLockThreshold) {
+  return apiRequest('/admin/security-policy', {
+    method: 'PUT',
+    body: JSON.stringify({
+      alert_threshold: Number(alertThreshold),
+      auto_lock_threshold: Number(autoLockThreshold),
+    }),
+  });
 }
 
 /**

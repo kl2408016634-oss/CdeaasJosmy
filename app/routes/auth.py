@@ -13,8 +13,11 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timedelta
+import logging
 import uuid
 import secrets
+
+_log_auth = logging.getLogger(__name__)
 
 import bcrypt as _bcrypt
 
@@ -33,6 +36,7 @@ from app.auth.firebase_auth import get_current_user
 from app.models.user import User
 from app.models.otp_verification import OTPVerification, OTP_ACTION_LOGIN
 from app.audit.logger import log_event
+from app.request_ip import client_ip
 from app.routes.otp import (
     generate_otp,
     hash_otp,
@@ -40,10 +44,31 @@ from app.routes.otp import (
     OTP_LOCKOUT_MINUTES,
     check_otp_rate_limit,
 )
-from app.services.email_service import send_otp_email, is_smtp_configured, OtpEmailSendError
+from app.services.email_service import send_otp_email, send_plain_email, is_smtp_configured, OtpEmailSendError
 from app.auth.session_jwt import create_session_token
 
 router = APIRouter()
+
+
+def _email_user_failed_password_attempt(email: str, ip: Optional[str]):
+    """Optional user-visible alert on wrong password (uses same transport as OTP)."""
+    if not is_smtp_configured():
+        return
+    try:
+        ok = send_plain_email(
+            email,
+            "CDEaaS Security — failed sign-in attempt",
+            (
+                "Someone entered an incorrect password for your CDEaaS account.\n\n"
+                f"When (UTC): {datetime.utcnow().isoformat()}Z\n"
+                f"IP address: {ip or 'unknown'}\n\n"
+                "If this was not you, change your password and contact your administrator.\n"
+            ),
+        )
+        if not ok:
+            _log_auth.warning("Failed-login notice not accepted by provider (recipient=%s)", email)
+    except Exception as e:
+        _log_auth.warning("Failed-login notice exception (recipient=%s): %s", email, e, exc_info=True)
 
 
 class RegisterRequest(BaseModel):
@@ -138,10 +163,11 @@ def register_user(
         user_id=new_user.id,
         event_type="REGISTER",
         description=f"New user registered: {new_user.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource="/auth/register",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=new_user.email,
     )
 
     token = create_session_token(new_user)
@@ -195,12 +221,13 @@ def login_user(
         log_event(
             db=db,
             user_id="unknown",
-            event_type="LOGIN",
+            event_type="LOGIN_FAIL",
             description=f"Login failed — account not found: {request_data.email}",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            target_email=request_data.email,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -212,12 +239,15 @@ def login_user(
         log_event(
             db=db,
             user_id=user.id,
-            event_type="LOGIN",
+            event_type="LOGIN_FAIL",
             description=f"Login blocked — account suspended: {user.email}",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            actor_email=user.email,
+            target_user_id=user.id,
+            target_email=user.email,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -229,12 +259,15 @@ def login_user(
         log_event(
             db=db,
             user_id=user.id,
-            event_type="LOGIN",
+            event_type="LOGIN_FAIL",
             description=f"Login blocked — account deleted: {user.email}",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            actor_email=user.email,
+            target_user_id=user.id,
+            target_email=user.email,
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -252,13 +285,17 @@ def login_user(
         log_event(
             db=db,
             user_id=user.id,
-            event_type="LOGIN",
+            event_type="LOGIN_FAIL",
             description=f"Login failed — invalid password for: {user.email}",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
+            actor_email=user.email,
+            target_user_id=user.id,
+            target_email=user.email,
         )
+        _email_user_failed_password_attempt(user.email, client_ip(request))
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid password. Please try again.",
@@ -271,7 +308,7 @@ def login_user(
             user_id=user.id,
             event_type="OTP_RATE_LIMITED",
             description=f"Login OTP blocked: user {user.email} exceeded failed attempts",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/login",
             outcome="BLOCKED",
             user_agent=request.headers.get("user-agent"),
@@ -326,11 +363,12 @@ def login_user(
         user_id=user.id,
         event_type="OTP_GENERATED",
         description="OTP generated for login",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details='{"action": "login"}',
         resource="/auth/login",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=user.email,
     )
 
     return {
@@ -370,9 +408,9 @@ def verify_login_otp(
         log_event(
             db=db,
             user_id=rec.user_id,
-            event_type="OTP_FAILED",
+            event_type="OTP_FAIL",
             description="Login OTP verification failed: invalid code",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/verify-login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
@@ -384,9 +422,9 @@ def verify_login_otp(
         log_event(
             db=db,
             user_id=rec.user_id,
-            event_type="OTP_FAILED",
+            event_type="OTP_FAIL",
             description="Login OTP verification failed: expired",
-            ip_address=request.client.host,
+            ip_address=client_ip(request),
             resource="/auth/verify-login",
             outcome="FAILED",
             user_agent=request.headers.get("user-agent"),
@@ -402,24 +440,26 @@ def verify_login_otp(
     log_event(
         db=db,
         user_id=user.id,
-        event_type="OTP_VERIFIED",
+        event_type="OTP_SUCCESS",
         description="OTP verified for login",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details='{"action": "login"}',
         resource="/auth/verify-login",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=user.email,
     )
     actor_label = "Admin" if (user.role or "").lower() == "admin" else "User"
     log_event(
         db=db,
         user_id=user.id,
-        event_type="LOGIN",
+        event_type="LOGIN_SUCCESS",
         description=f"{actor_label} logged in: {user.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource="/auth/login",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=user.email,
     )
 
     token = create_session_token(user)
@@ -461,10 +501,11 @@ def logout_user(
         user_id=current_user.id,
         event_type="LOGOUT",
         description=f"User logged out: {current_user.email}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         resource="/auth/logout",
         outcome="SUCCESS",
         user_agent=request.headers.get("user-agent"),
+        actor_email=current_user.email,
     )
 
     # Clear admin session cache so next login gets a fresh ADMIN_ACCESS

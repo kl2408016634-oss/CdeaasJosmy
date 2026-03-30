@@ -16,7 +16,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { getAdminDashboard } from '../services/api';
+import { getAdminDashboard, getAdminSecurityPolicy, updateAdminSecurityPolicy } from '../services/api';
 
 // Admin settings stored per-admin in localStorage
 function loadAdminSettings(email) {
@@ -24,7 +24,7 @@ function loadAdminSettings(email) {
     const key = email ? `cdeaas_settings_${email}` : 'cdeaas_settings';
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     return {
-      darkMode: false, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h',
+      darkMode: true, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h',
       displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false,
       // Admin-specific settings
       auditRetentionDays: 90,
@@ -35,7 +35,7 @@ function loadAdminSettings(email) {
       ...saved
     };
   } catch {
-    return { darkMode: false, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false, auditRetentionDays: 90, alertThreshold: 5, autoLockThreshold: 10, alertEmailEnabled: false, showSystemHealth: true };
+    return { darkMode: true, sessionTimeout: 15, itemsPerPage: 15, dateFormat: '24h', displayName: '', notifications: true, exportFormat: 'pdf', compactMode: false, auditRetentionDays: 90, alertThreshold: 5, autoLockThreshold: 10, alertEmailEnabled: false, showSystemHealth: true };
   }
 }
 
@@ -53,7 +53,21 @@ function AdminSettingsPage({ user }) {
 
   useEffect(() => {
     getAdminDashboard().then(setSystemInfo).catch(() => {});
-  }, []);
+    getAdminSecurityPolicy()
+      .then((policy) => {
+        if (!policy || typeof policy !== 'object') return;
+        setCfg((prev) => {
+          const next = {
+            ...prev,
+            alertThreshold: Number(policy.alert_threshold ?? prev.alertThreshold),
+            autoLockThreshold: Number(policy.auto_lock_threshold ?? prev.autoLockThreshold),
+          };
+          saveAdminSettings(user?.email, next);
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [user?.email]);
 
   const update = (key, value) => {
     const next = { ...cfg, [key]: value };
@@ -61,6 +75,19 @@ function AdminSettingsPage({ user }) {
     saveAdminSettings(user?.email, next);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const updateSecurityPolicy = async (key, value) => {
+    const next = { ...cfg, [key]: value };
+    setCfg(next);
+    saveAdminSettings(user?.email, next);
+    try {
+      await updateAdminSecurityPolicy(next.alertThreshold, next.autoLockThreshold);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {
+      // Keep UI responsive; old value can still be recovered on next reload.
+    }
   };
 
   const Toggle = ({ on, onChange }) => (
@@ -165,7 +192,7 @@ function AdminSettingsPage({ user }) {
         </div>
         <div style={st.row}>
           <div><div style={st.lbl}>Alert Threshold (Failed OTP)</div><div style={st.sub}>Number of failed OTP attempts before a security alert is raised for admins</div></div>
-          <select style={st.select} value={cfg.alertThreshold} onChange={e => update('alertThreshold', Number(e.target.value))}>
+          <select style={st.select} value={cfg.alertThreshold} onChange={e => updateSecurityPolicy('alertThreshold', Number(e.target.value))}>
             <option value={3}>3 attempts</option>
             <option value={5}>5 attempts (default)</option>
             <option value={10}>10 attempts</option>
@@ -174,7 +201,7 @@ function AdminSettingsPage({ user }) {
         </div>
         <div style={st.row}>
           <div><div style={st.lbl}>Auto-Lock Suggestion Threshold</div><div style={st.sub}>Failed attempts before the user is marked flagged for admin review</div></div>
-          <select style={st.select} value={cfg.autoLockThreshold} onChange={e => update('autoLockThreshold', Number(e.target.value))}>
+          <select style={st.select} value={cfg.autoLockThreshold} onChange={e => updateSecurityPolicy('autoLockThreshold', Number(e.target.value))}>
             <option value={5}>5 attempts</option>
             <option value={10}>10 attempts (default)</option>
             <option value={20}>20 attempts</option>
@@ -242,38 +269,40 @@ function AdminSettingsPage({ user }) {
       </div>
 
       {/* ── System Health Overview ── */}
-      <div style={st.card}>
-        <div style={st.sTitle}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-          </svg>
-          System Health
+      {cfg.showSystemHealth && (
+        <div style={st.card}>
+          <div style={st.sTitle}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+            System Health
+          </div>
+          <div style={st.row}>
+            <div style={st.lbl}>Total Users</div>
+            <span style={st.val}>{systemInfo?.total_users ?? '—'}</span>
+          </div>
+          <div style={st.row}>
+            <div style={st.lbl}>Total Encrypted Files</div>
+            <span style={st.val}>{systemInfo?.total_files ?? '—'}</span>
+          </div>
+          <div style={st.row}>
+            <div style={st.lbl}>Storage Used</div>
+            <span style={st.val}>{systemInfo?.storage_used ? `${(systemInfo.storage_used / 1024 / 1024).toFixed(2)} MB` : '—'}</span>
+          </div>
+          <div style={st.row}>
+            <div style={st.lbl}>Platform</div>
+            <span style={st.val}>JOSMY v1.0</span>
+          </div>
+          <div style={st.row}>
+            <div style={st.lbl}>Backend</div>
+            <span style={st.val}>FastAPI + SQLite</span>
+          </div>
+          <div style={st.rowLast}>
+            <div style={st.lbl}>Frontend</div>
+            <span style={st.val}>React 18</span>
+          </div>
         </div>
-        <div style={st.row}>
-          <div style={st.lbl}>Total Users</div>
-          <span style={st.val}>{systemInfo?.total_users ?? '—'}</span>
-        </div>
-        <div style={st.row}>
-          <div style={st.lbl}>Total Encrypted Files</div>
-          <span style={st.val}>{systemInfo?.total_files ?? '—'}</span>
-        </div>
-        <div style={st.row}>
-          <div style={st.lbl}>Storage Used</div>
-          <span style={st.val}>{systemInfo?.storage_used ? `${(systemInfo.storage_used / 1024 / 1024).toFixed(2)} MB` : '—'}</span>
-        </div>
-        <div style={st.row}>
-          <div style={st.lbl}>Platform</div>
-          <span style={st.val}>JOSMY v1.0</span>
-        </div>
-        <div style={st.row}>
-          <div style={st.lbl}>Backend</div>
-          <span style={st.val}>FastAPI + SQLite</span>
-        </div>
-        <div style={st.rowLast}>
-          <div style={st.lbl}>Frontend</div>
-          <span style={st.val}>React 18</span>
-        </div>
-      </div>
+      )}
 
       {saved && (
         <div style={st.toast}>

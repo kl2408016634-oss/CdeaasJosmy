@@ -154,17 +154,6 @@ function AccessRequestsPage() {
     return (bytes / 1048576).toFixed(2) + ' MB';
   };
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 300 }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTop: '3px solid var(--blue)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Loading access requests...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="page-container admin-page-shell admin-tactile-page">
       {/* Header */}
@@ -218,7 +207,20 @@ function AccessRequestsPage() {
       </div>
 
       {/* Request List */}
-      {tab === 'incoming' ? (
+      {loading ? (
+        <div style={s.requestList}>
+          {[0,1,2,3].map(i => (
+            <div key={i} style={{ background: 'var(--surface-85)', border: '1.5px solid rgba(99,102,241,0.08)', borderRadius: 20, padding: 24, display: 'flex', alignItems: 'center', gap: 16, opacity: 1 - i * 0.15 }}>
+              <div style={{ width: 42, height: 42, borderRadius: 14, background: 'var(--border)', opacity: 0.4, animation: 'pulse 1.5s ease-in-out infinite', animationDelay: `${i * 120}ms` }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ height: 14, width: '50%', borderRadius: 6, background: 'var(--border)', opacity: 0.4, marginBottom: 10 }} />
+                <div style={{ height: 10, width: '35%', borderRadius: 4, background: 'var(--border)', opacity: 0.3 }} />
+              </div>
+              <div style={{ width: 70, height: 28, borderRadius: 10, background: 'var(--border)', opacity: 0.25 }} />
+            </div>
+          ))}
+        </div>
+      ) : tab === 'incoming' ? (
         incoming.length === 0 ? (
           <div style={s.emptyState}>
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -352,6 +354,12 @@ function AccessRequestsPage() {
 // ── Request Card Component ───────────────────────────────────────
 function RequestCard({ req, type, getStatusStyle, formatSize, onApprove, onReject }) {
   const ss = getStatusStyle(req.status);
+  const approvedBy =
+    req.status === 'APPROVED' && req.approved_by_email
+      ? (req.approved_by_role === 'admin'
+          ? `Approved by admin: ${req.approved_by_email}`
+          : `Approved by owner: ${req.approved_by_email}`)
+      : null;
 
   return (
     <div style={s.reqCard} className="hover-card">
@@ -398,6 +406,11 @@ function RequestCard({ req, type, getStatusStyle, formatSize, onApprove, onRejec
           </span>
         )}
       </div>
+      {approvedBy && (
+        <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>
+          {approvedBy}
+        </div>
+      )}
 
       {/* Actions (only for incoming PENDING requests) */}
       {type === 'incoming' && req.status === 'PENDING' && (

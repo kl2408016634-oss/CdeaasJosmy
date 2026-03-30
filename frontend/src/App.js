@@ -8,7 +8,7 @@
  * - Clean security system design
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
 // Pages - User
 import LoginPage from './pages/LoginPage';
@@ -57,7 +57,7 @@ import josLogo from './assets/jos-logo.png';
 
 // ── Settings helpers (per-user) ──
 const DEFAULT_SETTINGS = {
-  darkMode: false,
+  darkMode: true,
   sessionTimeout: 15,      // minutes
   itemsPerPage: 15,
   dateFormat: '24h',        // '12h' or '24h'
@@ -119,6 +119,26 @@ function getUserPageTitle(page) {
   }
 }
 
+const NOTIF_READ_TRACK_KEY = 'cdeaas_notif_read_at';
+const NOTIF_HIDE_AFTER_READ_MS = 5 * 60 * 1000; // 5 minutes
+
+function loadNotifReadMap() {
+  try {
+    const raw = localStorage.getItem(NOTIF_READ_TRACK_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveNotifReadMap(map) {
+  try {
+    localStorage.setItem(NOTIF_READ_TRACK_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage failures
+  }
+}
+
 function App() {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -133,6 +153,7 @@ function App() {
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [notifDropdown, setNotifDropdown] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [notifReadAt, setNotifReadAt] = useState(loadNotifReadMap);
   const [adminMobileNavOpen, setAdminMobileNavOpen] = useState(false);
   const [userMobileNavOpen, setUserMobileNavOpen] = useState(false);
   const [settings, setSettings] = useState(loadSettings);
@@ -246,6 +267,11 @@ function App() {
     return () => clearInterval(interval);
   }, [isAuthenticated, currentPage, user?.role]);
 
+  // Always start from top when changing page
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [currentPage]);
+
   const openNotifDropdown = async () => {
     setNotifDropdown(prev => !prev);
     if (!notifDropdown) {
@@ -256,19 +282,42 @@ function App() {
     }
   };
 
+  const trackNotificationRead = useCallback((id, readAt = Date.now()) => {
+    setNotifReadAt((prev) => {
+      const next = { ...prev, [id]: readAt };
+      saveNotifReadMap(next);
+      return next;
+    });
+    window.dispatchEvent(new CustomEvent('notif:read', { detail: { id, readAt } }));
+  }, []);
+
+  const trackNotificationsReadBulk = useCallback((ids, readAt = Date.now()) => {
+    if (!ids.length) return;
+    setNotifReadAt((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => { next[id] = readAt; });
+      saveNotifReadMap(next);
+      return next;
+    });
+    window.dispatchEvent(new CustomEvent('notif:read-all', { detail: { ids, readAt } }));
+  }, []);
+
   const handleMarkRead = async (id) => {
     try {
       await markNotificationRead(id);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
       setUnreadNotifs(prev => Math.max(0, prev - 1));
+      trackNotificationRead(id);
     } catch {}
   };
 
   const handleMarkAllRead = async () => {
     try {
+      const unreadIds = notifications.filter(n => !n.is_read).map(n => n.id);
       await markAllNotificationsRead();
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadNotifs(0);
+      trackNotificationsReadBulk(unreadIds);
     } catch {}
   };
 
@@ -287,6 +336,8 @@ function App() {
       await clearAllNotifications();
       setNotifications([]);
       setUnreadNotifs(0);
+      setNotifReadAt({});
+      saveNotifReadMap({});
     } catch {}
   };
 
@@ -295,9 +346,23 @@ function App() {
     // Navigate based on notification type
     if (n.type === 'ACCESS_APPROVED' || n.type === 'ACCESS_REJECTED' || n.type === 'ACCESS_REQUESTED') {
       setCurrentPage('all-files');
+    } else if (n.type === 'FILE_SHARED' || n.type === 'FILE_UPLOADED') {
+      setCurrentPage('files');
+    } else if (n.type === 'SECURITY' || n.type === 'SECURITY_ALERT') {
+      setCurrentPage('dashboard');
     }
     setNotifDropdown(false);
   };
+
+  const visibleNotifications = useMemo(() => {
+    const now = Date.now();
+    return notifications.filter((n) => {
+      if (!n.is_read) return true;
+      const readAt = notifReadAt[n.id];
+      if (!readAt) return true;
+      return (now - readAt) < NOTIF_HIDE_AFTER_READ_MS;
+    });
+  }, [notifications, notifReadAt]);
 
   // ── Session Timeout ──────────────────────────────────────────
   const resetActivity = useCallback(() => {
@@ -442,7 +507,13 @@ function App() {
       case 'hash-calculator':
         return <HashCalculatorPage />;
       default:
-        return <UserDashboard onNavigate={setCurrentPage} onDecryptRequest={handleDecryptRequest} />;
+        return (
+          <UserDashboard
+            currentUserId={user?.id}
+            onNavigate={setCurrentPage}
+            onDecryptRequest={handleDecryptRequest}
+          />
+        );
     }
   };
 
@@ -527,7 +598,7 @@ function App() {
                   <h1 className="admin-saas-page-title">{getAdminPageTitle(currentPage)}</h1>
                   <p className="admin-saas-page-sub">
                     {currentPage === 'dashboard'
-                      ? 'Read-only operational overview'
+                      ? 'Platform governance and security insights'
                       : 'Secure administration workspace'}
                   </p>
                 </div>
@@ -704,7 +775,7 @@ function App() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)' }}>
                           <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>Notifications</span>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            {notifications.length > 0 && (
+                            {visibleNotifications.length > 0 && (
                               <button type="button" onClick={handleClearAllNotifs} style={{ border: 'none', background: 'none', color: 'var(--red)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                                 Clear All
                               </button>
@@ -717,10 +788,10 @@ function App() {
                           </div>
                         </div>
                         <div style={{ flex: 1, overflowY: 'auto', maxHeight: 360 }}>
-                          {notifications.length === 0 ? (
+                          {visibleNotifications.length === 0 ? (
                             <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>No notifications yet.</div>
                           ) : (
-                            notifications.map((n) => (
+                            visibleNotifications.map((n) => (
                               <div
                                 key={n.id}
                                 role="button"

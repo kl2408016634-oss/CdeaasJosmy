@@ -204,17 +204,6 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
   const ownerFiles = filtered.filter(f => f.is_owner);
   const otherFiles = filtered.filter(f => !f.is_owner);
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 300 }}>
-        <div style={{ textAlign: 'center' }}>
-          <div className="loading-spinner" style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTop: '3px solid var(--blue)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Loading encrypted files...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="page-container admin-page-shell admin-tactile-page">
       {/* Header */}
@@ -226,13 +215,24 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input
-            type="text"
-            placeholder="Search files or owners..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={s.searchInput}
-          />
+          <div style={{ position: 'relative' }}>
+            <input
+              type="text"
+              placeholder="Search files or owners..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{ ...s.searchInput, paddingRight: search ? 36 : 16 }}
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2, lineHeight: 1 }}
+                title="Clear search"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            )}
+          </div>
           <button onClick={loadFiles} className="hover-icon-btn" style={s.refreshBtn} title="Refresh">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
@@ -259,28 +259,30 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
         </span>
       </div>
 
-      {/* Summary Stats */}
-      <div style={s.statsRow}>
-        <div style={s.statCard} className="hover-lift">
-          <div style={s.statNum}>{files.length}</div>
-          <div style={s.statLabel}>Total Files</div>
+
+      {/* Skeleton loading */}
+      {loading && (
+        <div style={s.fileGrid}>
+          {[0,1,2,3,4,5].map(i => (
+            <div key={i} style={{ ...s.fileCard, gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--border)', opacity: 0.5, animation: 'pulse 1.5s ease-in-out infinite', animationDelay: `${i * 120}ms` }} />
+                <div style={{ width: 60, height: 18, borderRadius: 8, background: 'var(--border)', opacity: 0.4 }} />
+              </div>
+              <div style={{ height: 14, width: '70%', borderRadius: 6, background: 'var(--border)', opacity: 0.4 }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                <div style={{ height: 10, width: '100%', borderRadius: 4, background: 'var(--border)', opacity: 0.3 }} />
+                <div style={{ height: 10, width: '80%', borderRadius: 4, background: 'var(--border)', opacity: 0.25 }} />
+                <div style={{ height: 10, width: '60%', borderRadius: 4, background: 'var(--border)', opacity: 0.2 }} />
+              </div>
+              <div style={{ height: 42, borderRadius: 14, background: 'var(--border)', opacity: 0.25, marginTop: 'auto' }} />
+            </div>
+          ))}
         </div>
-        <div style={s.statCard} className="hover-lift">
-          <div style={{ ...s.statNum, color: 'var(--blue)' }}>{ownerFiles.length}</div>
-          <div style={s.statLabel}>My Files</div>
-        </div>
-        <div style={s.statCard} className="hover-lift">
-          <div style={{ ...s.statNum, color: 'var(--green)' }}>{otherFiles.filter(f => f.access_status === 'APPROVED').length}</div>
-          <div style={s.statLabel}>Access Granted</div>
-        </div>
-        <div style={s.statCard} className="hover-lift">
-          <div style={{ ...s.statNum, color: 'var(--yellow)' }}>{otherFiles.filter(f => f.access_status === 'PENDING').length}</div>
-          <div style={s.statLabel}>Pending Requests</div>
-        </div>
-      </div>
+      )}
 
       {/* My Files Section */}
-      {ownerFiles.length > 0 && (
+      {!loading && ownerFiles.length > 0 && (
         <>
           <h3 style={s.sectionTitle}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -300,7 +302,7 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
       )}
 
       {/* Other Users' Files Section */}
-      {otherFiles.length > 0 && (
+      {!loading && otherFiles.length > 0 && (
         <>
           <h3 style={{ ...s.sectionTitle, marginTop: 32 }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -322,12 +324,23 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
       )}
 
       {/* Empty State */}
-      {files.length === 0 && (
+      {!loading && files.length === 0 && (
         <div style={s.emptyState}>
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
           </svg>
           <p style={{ color: 'var(--text-secondary)', marginTop: 12, fontSize: 14 }}>No encrypted files in the system yet.</p>
+        </div>
+      )}
+
+      {/* Search empty */}
+      {!loading && files.length > 0 && filtered.length === 0 && (
+        <div style={s.emptyState}>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 12, fontSize: 14 }}>No files match "<strong>{search}</strong>"</p>
+          <button onClick={() => setSearch('')} style={{ ...s.cancelBtn, marginTop: 8 }}>Clear search</button>
         </div>
       )}
 
@@ -653,16 +666,6 @@ const s = {
     color: 'var(--text-faint)', backdropFilter: 'blur(10px)',
     boxShadow: '0 2px 12px rgba(99,102,241,0.05)',
   },
-
-  statsRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(148px, 1fr))', gap: 16, marginBottom: 28 },
-  statCard: {
-    background: 'linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.03))',
-    border: '1.5px solid rgba(99,102,241,0.1)', borderRadius: 20, padding: '20px 16px', textAlign: 'center',
-    boxShadow: '0 3px 14px rgba(99,102,241,0.07)', backdropFilter: 'blur(10px)',
-    transition: 'all 0.35s cubic-bezier(0.22,1,0.36,1)',
-  },
-  statNum: { fontSize: 22, fontWeight: 900, color: 'var(--text-primary)', letterSpacing: '-0.3px' },
-  statLabel: { fontSize: 11, color: 'var(--text-secondary)', marginTop: 6, fontWeight: 600, letterSpacing: '0.3px', textTransform: 'uppercase' },
 
   sectionTitle: {
     fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 14,

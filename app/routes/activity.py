@@ -19,6 +19,7 @@ from app.models.audit_log import AuditLog
 from app.models.encrypted_file import EncryptedFile
 from app.models.access_request import AccessRequest
 from app.audit.logger import log_event
+from app.request_ip import client_ip
 
 router = APIRouter()
 
@@ -89,7 +90,7 @@ def log_client_decrypt_complete(
         user_id=current_user.id,
         event_type="CLIENT_DECRYPT_COMPLETE",
         description=f"Client-side decryption completed ({body.context}): {file.original_filename}",
-        ip_address=request.client.host,
+        ip_address=client_ip(request),
         details=f'{{"file_id": "{body.file_id}", "context": "{body.context}"}}',
         resource=file.original_filename,
         outcome="SUCCESS",
@@ -108,7 +109,7 @@ def get_recent_activity(
         db.query(AuditLog)
         .filter(AuditLog.user_id == current_user.id)
         .order_by(AuditLog.created_at.desc())
-        .limit(10)
+        .limit(20)
         .all()
     )
     return logs
@@ -126,17 +127,20 @@ def get_user_stats(
         .scalar()
     )
 
-    def count_events(event_type):
+    def count_events(*event_types):
         return (
             db.query(func.count(AuditLog.id))
-            .filter(AuditLog.user_id == current_user.id, AuditLog.event_type == event_type)
+            .filter(
+                AuditLog.user_id == current_user.id,
+                AuditLog.event_type.in_(event_types),
+            )
             .scalar()
         )
 
     return UserStats(
         total_files=total_files,
-        total_encryptions=count_events("UPLOAD"),
-        total_decryptions=count_events("ENCRYPTED_DOWNLOAD"),
-        total_otp_verified=count_events("OTP_VERIFIED"),
-        failed_otp_attempts=count_events("OTP_FAILED"),
+        total_encryptions=count_events("FILE_UPLOAD", "UPLOAD") or 0,
+        total_decryptions=count_events("FILE_DOWNLOAD", "ENCRYPTED_DOWNLOAD") or 0,
+        total_otp_verified=count_events("OTP_SUCCESS", "OTP_VERIFIED") or 0,
+        failed_otp_attempts=count_events("OTP_FAIL", "OTP_FAILED") or 0,
     )
