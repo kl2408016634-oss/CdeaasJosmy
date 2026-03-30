@@ -345,6 +345,11 @@ export async function registerUser(email, password, displayName) {
  * @param {string} fileHash - SHA-256 hash of the encrypted blob
  */
 export async function uploadEncryptedFile(encryptedBlob, originalFilename, iv, fileHash, options = {}) {
+  const token = getStoredAuthToken();
+  debugLogAuth('/files/upload', token);
+  if (!token) {
+    throw new Error('Not authenticated. Sign in again.');
+  }
   const formData = new FormData();
   formData.append('file', encryptedBlob, 'encrypted.bin');
   formData.append('original_filename', originalFilename);

@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import ReactDOM from 'react-dom';
 import {
   getUserStats, listAllFiles, createAccessRequest,
   getNotifications, markAllNotificationsRead,
@@ -111,6 +112,12 @@ function SectionHeader({ title, subtitle, actionLabel, onAction, count }) {
 /* ─── Notification icon ─── */
 function NotifRowIcon({ type }) {
   const base = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200';
+  if (type === 'ACCESS_REVOKED') {
+    return (<div className={`${base} bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400`} aria-hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></svg></div>);
+  }
+  if (type === 'ACCESS_EXTENDED') {
+    return (<div className={`${base} bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400`} aria-hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg></div>);
+  }
   if (type === 'ACCESS_APPROVED' || type === 'ACCESS_REJECTED' || type === 'ACCESS_REQUESTED') {
     return (<div className={`${base} bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400`} aria-hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></div>);
   }
@@ -603,7 +610,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
         </div>
       )}
 
-      {sharedDecrypt && (
+      {sharedDecrypt && ReactDOM.createPortal(
         <div style={st.overlay} className="transition-opacity duration-200 ease-in-out" onClick={() => setSharedDecrypt(null)}>
           <div style={st.modal} className="rounded-2xl border border-gray-200 bg-white shadow-2xl transition-all duration-200 ease-in-out dark:border-slate-600 dark:bg-slate-800" onClick={e => e.stopPropagation()}>
             <h3 style={st.modalH}>Decrypt Shared File</h3>
@@ -612,7 +619,8 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
             {sdStep === 'otp' && (<div>{!sdOtpRequested ? (<div className="py-3 text-center"><p className="mb-3 text-[13px] font-medium text-gray-500 dark:text-slate-400">Verify your identity before decryption.</p><button type="button" onClick={handleSdRequestOtp} disabled={sdOtpLoading} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdOtpLoading ? 'Sending…' : 'Send OTP to My Email'}</button></div>) : (<div>{sdOtpMsg && <div style={st.otpInfo}>{sdOtpMsg}</div>}<label style={st.fLabel}>Enter 6-digit OTP</label><input type="text" value={sdOtpCode} onChange={e => setSdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" maxLength={6} style={{ ...st.fInput, fontFamily: 'var(--font-mono, monospace)', fontSize: 20, letterSpacing: 6, textAlign: 'center', padding: 12, height: 48 }} /><div style={st.modalBtns}><button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button><button type="button" onClick={handleSdVerifyOtp} disabled={sdOtpCode.length < 6 || sdOtpLoading} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdOtpLoading ? 'Verifying…' : 'Verify OTP'}</button></div></div>)}</div>)}
             {sdStep === 'password' && (<div><div className="mb-3 rounded-lg bg-green-50 px-3 py-2 text-[12px] font-semibold text-green-700 dark:bg-green-500/10 dark:text-green-400">&#10003; OTP verified. Enter encryption password.</div><div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium leading-snug text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">After decryption, the file is saved locally like any download. Server access expiry does not remove that copy.</div><label style={st.fLabel}>Encryption Password</label><div className="relative"><input type={sdShowPw ? 'text' : 'password'} value={sdPassword} onChange={e => setSdPassword(e.target.value)} placeholder="Password used to encrypt this file" style={{ ...st.fInput, paddingRight: 40, height: 42 }} /><button type="button" onClick={() => setSdShowPw(!sdShowPw)} className="absolute right-2 top-1/2 -translate-y-1/2 border-0 bg-transparent text-[12px] font-semibold text-gray-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400" style={{ cursor: 'pointer' }}>{sdShowPw ? 'Hide' : 'Show'}</button></div>{sdMsg && (<div className={`mt-2 rounded-lg px-3 py-2 text-[12px] font-semibold ${sdStatus === 'success' ? 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400' : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'}`}>{sdMsg}</div>)}<div style={st.modalBtns}><button type="button" onClick={() => setSharedDecrypt(null)} style={st.cancelBtn}>Cancel</button><button type="button" onClick={handleSdDecrypt} disabled={!sdPassword || sdStatus === 'decrypting'} className={`${udBtnPrimarySm} px-5 py-2.5 text-sm`}>{sdStatus === 'decrypting' ? 'Decrypting…' : 'Decrypt & Download'}</button></div></div>)}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {feedback && (

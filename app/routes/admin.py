@@ -1212,6 +1212,15 @@ def admin_extend_access(
         user_agent=request.headers.get("user-agent"),
     )
 
+    _create_notification(
+        db=db,
+        user_id=access_req.requester_id,
+        ntype="ACCESS_EXTENDED",
+        title="Access Extended",
+        message=f"Admin extended your access to '{file.original_filename}' by {body.extension_hours}h. New expiry: {new_expiry.strftime('%d %b %Y %H:%M UTC')}.",
+        reference_id=access_req.id,
+    )
+
     return {"message": "Access extended", "expiry_time": new_expiry.isoformat()}
 
 

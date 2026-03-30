@@ -414,13 +414,27 @@ def root():
     }
 
 
+def _s3_env_flags() -> Dict[str, bool]:
+    """Non-secret sanity check for Render: are AWS vars present (not whether S3 call succeeds)."""
+    bucket = (os.environ.get("AWS_BUCKET_NAME") or "").strip()
+    key_id = (os.environ.get("AWS_ACCESS_KEY_ID") or "").strip()
+    secret = (os.environ.get("AWS_SECRET_ACCESS_KEY") or "").strip()
+    region = (os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "").strip()
+    return {
+        "s3_env_ready": bool(bucket and key_id and secret),
+        "aws_region_set": bool(region),
+    }
+
+
 @app.get("/health")
 def health():
     """Dedicated health endpoint for platform probes."""
+    flags = _s3_env_flags()
     return {
         "service": "CDEaaS",
         "status": "ok",
         # True when Resend API key or SMTP credentials are set (no secrets returned).
         "smtp_configured": is_smtp_configured(),
         "database_schema_ready": _DB_SCHEMA_READY,
+        **flags,
     }

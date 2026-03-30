@@ -17,6 +17,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import ReactDOM from 'react-dom';
 import { listAllFiles, createAccessRequest, downloadApprovedFile, getApprovedFileMetadata, requestOTP, verifyOTP, logClientDecryptComplete } from '../services/api';
 import { decryptFile } from '../services/encryption';
 import { formatDateTime } from '../utils/time';
@@ -387,7 +388,7 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
       )}
 
       {/* ===== SHARED FILE DECRYPT MODAL ===== */}
-      {decryptModal && (
+      {decryptModal && ReactDOM.createPortal(
         <div style={s.modalOverlay} onClick={() => { if (decryptStatus !== 'loading' && decryptStatus !== 'decrypting' && !otpLoading) setDecryptModal(null); }}>
           <div style={{ ...s.modal, maxWidth: 480 }} onClick={e => e.stopPropagation()}>
             <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
@@ -544,7 +545,8 @@ function AllFilesPage({ onDecryptRequest, currentUserId }) {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
