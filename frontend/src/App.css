@@ -2431,32 +2431,55 @@ select {
 @keyframes adminDashFadeUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .admin-dash-fade-up {
-  animation: adminDashFadeUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: adminDashFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .admin-dash-delay-1 {
-  animation-delay: 0.05s;
+  animation-delay: 0.06s;
 }
 .admin-dash-delay-2 {
-  animation-delay: 0.1s;
+  animation-delay: 0.12s;
 }
 .admin-dash-delay-3 {
-  animation-delay: 0.15s;
+  animation-delay: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dash-fade-up {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (max-width: 1100px) {
   .admin-dashboard-premium .admin-dash-row1,
   .admin-dashboard-premium .admin-dash-row2 {
     grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .user-dashboard.user-workspace-shell .premium-stat-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-dashboard.user-workspace-shell .user-dashboard-activity-item:hover,
+  .user-dashboard.user-workspace-shell .user-dash-access-li:hover,
+  .user-dashboard.user-workspace-shell .user-notif-row:hover,
+  .user-dashboard.user-workspace-shell .user-dash-file-row:hover {
+    transform: none;
   }
 }
 
@@ -2869,14 +2892,14 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 
 .user-dashboard.user-workspace-shell .premium-stat-card {
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-dashboard.user-workspace-shell .premium-stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.08);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 36px rgba(99, 102, 241, 0.1), 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 [data-theme="dark"] .user-dashboard.user-workspace-shell .premium-stat-card {
@@ -2899,9 +2922,9 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 /* ── Panels ── */
 .user-dashboard.user-workspace-shell .premium-panel {
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── Section headers ── */
@@ -2915,8 +2938,8 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
   padding: 10px 10px;
   margin-inline: -4px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 10px;
-  transition: background-color 0.16s ease;
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-dashboard.user-workspace-shell .user-dashboard-activity-item:last-child {
@@ -2924,7 +2947,12 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 }
 
 .user-dashboard.user-workspace-shell .user-dashboard-activity-item:hover {
-  background: var(--surface-85);
+  background: rgba(99, 102, 241, 0.04);
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-dashboard-activity-item:hover {
+  background: rgba(99, 102, 241, 0.06);
 }
 
 /* ── Summary rows ── */
@@ -2942,8 +2970,8 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
   padding: 10px 8px;
   margin-inline: -8px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-  border-radius: 10px;
-  transition: background-color 0.16s ease;
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-dashboard.user-workspace-shell .user-dash-access-li:last-child {
@@ -2951,7 +2979,12 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 }
 
 .user-dashboard.user-workspace-shell .user-dash-access-li:hover {
-  background: var(--surface-85);
+  background: rgba(99, 102, 241, 0.04);
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-dash-access-li:hover {
+  background: rgba(99, 102, 241, 0.06);
 }
 
 /* ── Status badges ── */
@@ -3042,7 +3075,7 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 
 .user-dashboard.user-workspace-shell .user-dash-file-row {
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-  transition: background-color 0.16s ease;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-dashboard.user-workspace-shell .user-dash-file-row:last-child {
@@ -3050,14 +3083,19 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 }
 
 .user-dashboard.user-workspace-shell .user-dash-file-row:hover {
-  background: var(--surface-85) !important;
+  background: rgba(99, 102, 241, 0.04) !important;
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-dash-file-row:hover {
+  background: rgba(99, 102, 241, 0.06) !important;
 }
 
 /* ── Notification rows ── */
 .user-dashboard.user-workspace-shell .user-notif-row {
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-  transition: background-color 0.16s ease;
-  border-radius: 10px;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 12px;
   padding-inline: 8px !important;
   margin-inline: -8px;
 }
@@ -3067,7 +3105,12 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
 }
 
 .user-dashboard.user-workspace-shell .user-notif-row:hover {
-  background: var(--surface-85);
+  background: rgba(99, 102, 241, 0.04);
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .user-dashboard.user-workspace-shell .user-notif-row:hover {
+  background: rgba(99, 102, 241, 0.06);
 }
 
 /* ── Security risk accent (left border) ── */
@@ -3271,20 +3314,21 @@ html[data-theme="dark"] button[type="submit"]:not(.hover-action-btn) {
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: 0 1px 3px rgba(99, 102, 241, 0.06);
 }
 
 .user-dashboard.user-workspace-shell .ud-pill-btn:hover {
-  background: #6366f1;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: #fff;
-  border-color: #6366f1;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.25);
+  border-color: transparent;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
 }
 
 .user-dashboard.user-workspace-shell .ud-pill-btn:active {
   transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
 }
 
 .user-dashboard.user-workspace-shell .ud-pill-btn svg {

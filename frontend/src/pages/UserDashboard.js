@@ -341,18 +341,15 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       className="admin-page-shell user-workspace-shell user-dashboard-premium user-dashboard bg-gradient-to-b from-gray-50 via-white to-gray-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950/80"
       style={st.shell}
     >
-      {/* ── Page header ── */}
-      <div style={st.toolbar} className="admin-dash-fade-up">
-        <div>
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Dashboard</span>
-          <h2 className="user-premium-page-title user-dashboard-page-title m-0 text-[28px] font-extrabold leading-none tracking-tight text-gray-900 dark:text-slate-100">
-            {greeting}
-          </h2>
-          <p className="m-0 mt-1.5 text-[13px] font-medium text-gray-500 dark:text-slate-400">
+      {/* ── Page greeting ── */}
+      <div className="admin-dash-fade-up" style={{ marginBottom: 28 }}>
+        <div className="flex items-center gap-3">
+          <div className="ud-greeting-dot flex h-2.5 w-2.5 rounded-full bg-emerald-500" style={{ boxShadow: '0 0 8px rgba(16,185,129,0.5)' }} />
+          <span className="text-[12px] font-semibold text-gray-500 dark:text-slate-400">
             {unreadNotifs > 0
-              ? `You have ${unreadNotifs} unread notification${unreadNotifs > 1 ? 's' : ''}`
-              : 'Your personal workspace — all systems normal'}
-          </p>
+              ? `${unreadNotifs} unread notification${unreadNotifs > 1 ? 's' : ''}`
+              : 'All systems normal'}
+          </span>
         </div>
       </div>
 
@@ -507,9 +504,13 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       {/* ═══ SECTION 5: Shared + My Files ═══ */}
       <div className="admin-dash-fade-up admin-dash-delay-3 mb-8">
         <div style={st.row2}>
-          {!approvedLoading && approvedFiles.length > 0 && (
-            <DashboardCard>
-              <SectionHeader title="Shared Files" subtitle="Files shared with you" actionLabel="View all" onAction={() => onNavigate && onNavigate('all-files')} />
+          <DashboardCard>
+            <SectionHeader title="Shared with Me" subtitle="Files shared with you" actionLabel="View all" onAction={() => onNavigate && onNavigate('all-files')} />
+            {approvedLoading ? (
+              <div className="ud-skel-stagger">{[0,1,2].map(i => <SkeletonRow key={i} />)}</div>
+            ) : approvedFiles.length === 0 ? (
+              <EmptyState icon={udIconInbox} title="No shared files" desc="Files shared with you by others will appear here." />
+            ) : (
               <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
                 {approvedFiles.map((af) => {
                   const cd = getCountdown(af.expiry_time);
@@ -524,10 +525,10 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
                   );
                 })}
               </div>
-            </DashboardCard>
-          )}
+            )}
+          </DashboardCard>
 
-          <DashboardCard style={!approvedLoading && approvedFiles.length === 0 ? { gridColumn: '1 / -1' } : undefined}>
+          <DashboardCard>
             <SectionHeader title="My Files" subtitle="Your personal files" actionLabel="View all" onAction={() => onNavigate('files')} />
             {filesLoading ? (
               <div className="ud-skel-stagger">{[0,1,2,3].map(i => <SkeletonRow key={i} />)}</div>
@@ -557,43 +558,45 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       </div>
 
       {/* ═══ SECTION 6: Security Info ═══ */}
-      <div className="admin-dash-fade-up admin-dash-delay-3 mb-4">
-        <SectionHeader title="Security Info" subtitle="Your account security status" />
-        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-          <div className="ud-security-card group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/90 dark:hover:border-emerald-500/30 dark:shadow-md dark:shadow-slate-900/20">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-200 group-hover:scale-110 dark:bg-emerald-500/10 dark:text-emerald-400">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <div className="admin-dash-fade-up admin-dash-delay-3 mb-8">
+        <DashboardCard hoverLift={false}>
+          <SectionHeader title="Security Info" subtitle="Your account security status" />
+          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+            <div className="ud-security-inner group rounded-2xl border border-gray-100 bg-gradient-to-br from-emerald-50/40 to-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-slate-600/40 dark:from-emerald-500/5 dark:to-slate-800/60 dark:hover:border-emerald-500/30">
+              <div className="mb-3 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 dark:bg-emerald-500/10 dark:text-emerald-400">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <h4 className="m-0 text-[14px] font-bold text-gray-900 dark:text-slate-100">Password safety</h4>
+                  <p className="m-0 flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-slate-500">
+                    <span className="ud-status-dot" /> Protected
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="m-0 text-[14px] font-bold text-gray-900 dark:text-slate-100">Password safety</h4>
-                <p className="m-0 flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-slate-500">
-                  <span className="ud-status-dot" /> Protected
-                </p>
-              </div>
+              <p className="m-0 text-[13px] font-medium leading-relaxed text-gray-500 dark:text-slate-400">
+                Encryption keys are derived from your password and never stored. If you lose your password, files <strong className="text-gray-700 dark:text-slate-200">cannot be recovered</strong>.
+              </p>
             </div>
-            <p className="m-0 text-[13px] font-medium leading-relaxed text-gray-500 dark:text-slate-400">
-              Encryption keys are derived from your password and never stored. If you lose your password, files <strong className="text-gray-700 dark:text-slate-200">cannot be recovered</strong>.
-            </p>
-          </div>
 
-          <div className="ud-security-card group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/90 dark:hover:border-indigo-500/30 dark:shadow-md dark:shadow-slate-900/20">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-transform duration-200 group-hover:scale-110 dark:bg-indigo-500/10 dark:text-indigo-400">
-                {udIconShield}
+            <div className="ud-security-inner group rounded-2xl border border-gray-100 bg-gradient-to-br from-indigo-50/40 to-white p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md dark:border-slate-600/40 dark:from-indigo-500/5 dark:to-slate-800/60 dark:hover:border-indigo-500/30">
+              <div className="mb-3 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 dark:bg-indigo-500/10 dark:text-indigo-400">
+                  {udIconShield}
+                </div>
+                <div>
+                  <h4 className="m-0 text-[14px] font-bold text-gray-900 dark:text-slate-100">Access expiry &amp; local files</h4>
+                  <p className="m-0 flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-slate-500">
+                    <span className="ud-status-dot" /> Always active
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="m-0 text-[14px] font-bold text-gray-900 dark:text-slate-100">Access expiry &amp; local files</h4>
-                <p className="m-0 flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-slate-500">
-                  <span className="ud-status-dot" /> Always active
-                </p>
-              </div>
+              <p className="m-0 text-[13px] font-medium leading-relaxed text-gray-500 dark:text-slate-400">
+                Approved access windows only limit <strong className="text-gray-700 dark:text-slate-200">server-side</strong> download. A plaintext file saved locally stays there — protecting it is your responsibility.
+              </p>
             </div>
-            <p className="m-0 text-[13px] font-medium leading-relaxed text-gray-500 dark:text-slate-400">
-              Approved access windows only limit <strong className="text-gray-700 dark:text-slate-200">server-side</strong> download. A plaintext file saved locally stays there — protecting it is your responsibility.
-            </p>
           </div>
-        </div>
+        </DashboardCard>
       </div>
 
       {/* ═══ MODALS ═══ */}
@@ -692,11 +695,10 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
 }
 
 const st = {
-  shell: { maxWidth: 1280, margin: '0 auto', padding: '8px 0 16px', background: 'transparent' },
-  toolbar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 28 },
+  shell: { width: '100%', margin: '0 auto', padding: '0 0 16px', background: 'transparent' },
   statsRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 },
-  row1: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 0.4fr)', gap: 20, alignItems: 'start' },
-  row2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, alignItems: 'start' },
+  row1: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: 20, alignItems: 'start' },
+  row2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, alignItems: 'start' },
   overlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,16,40,0.5)', backdropFilter: 'blur(6px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
   modal: { backgroundColor: 'var(--bg-card)', borderRadius: 24, padding: 32, width: 460, maxWidth: '92vw', boxShadow: '0 24px 80px rgba(99,102,241,0.18), 0 8px 24px rgba(0,0,0,0.08)', border: '1.5px solid rgba(99,102,241,0.1)', backdropFilter: 'blur(20px)' },
   modalH: { fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 4px', letterSpacing: '-0.01em' },
