@@ -2474,6 +2474,26 @@ select {
   }
 }
 
+@media (max-width: 768px) {
+  .user-dashboard.user-workspace-shell .ud-pill-btn {
+    padding: 4px 10px;
+    font-size: 10px;
+  }
+
+  .user-dashboard.user-workspace-shell .ud-notif-feed-surface {
+    border-radius: 12px;
+  }
+
+  .user-dashboard.user-workspace-shell .user-notif-row {
+    padding: 12px !important;
+    gap: 10px;
+  }
+
+  .user-dashboard.user-workspace-shell .ud-my-files-stack {
+    gap: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .user-dashboard.user-workspace-shell .user-dashboard-activity-item:hover,
   .user-dashboard.user-workspace-shell .user-dash-access-li:hover,

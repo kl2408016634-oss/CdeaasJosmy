@@ -349,9 +349,9 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       {/* ═══ SECTION 1: Metrics ═══ */}
       <div className="admin-dash-fade-up admin-dash-delay-1 mb-8">
         {statsLoading ? (
-          <div style={st.statsRow} className="ud-skel-stagger">{[0,1,2,3].map(i => <SkeletonMetric key={i} />)}</div>
+          <div className="ud-skel-stagger grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(i => <SkeletonMetric key={i} />)}</div>
         ) : (
-          <div style={st.statsRow}>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard icon={udIconFile} value={stats?.total_files ?? 0} label="Total Files" footer={stats?.total_files > 0 ? 'In your vault' : null} accent="blue" />
             <MetricCard icon={udIconDec} value={stats?.total_decryptions ?? 0} label="Downloads" footer={stats?.total_decryptions > 0 ? 'This month' : null} accent="emerald" />
             <MetricCard icon={udIconClock} value={`${pendingIn + pendingOut}`} label="Access Requests" footer={pendingIn + pendingOut > 0 ? 'Pending review' : null} accent="amber" />
@@ -361,7 +361,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       </div>
 
       {/* ═══ SECTION 2: Activity + Quick Summary ═══ */}
-      <div style={st.row1} className="admin-dash-fade-up admin-dash-delay-2 mb-8">
+      <div className="admin-dash-fade-up admin-dash-delay-2 mb-8 grid gap-5 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]">
         <DashboardCard>
           <SectionHeader title="My Activity" subtitle="Your recent actions" />
           {activityLoading ? (
@@ -496,7 +496,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
 
       {/* ═══ SECTION 5: Shared + My Files ═══ */}
       <div className="admin-dash-fade-up admin-dash-delay-3 mb-8">
-        <div style={st.row2}>
+        <div className="grid gap-5 grid-cols-1 xl:grid-cols-2">
           <DashboardCard>
             <SectionHeader title="Shared with Me" subtitle="Files shared with you" actionLabel="View all" onAction={() => onNavigate && onNavigate('all-files')} />
             {approvedLoading ? (
@@ -504,7 +504,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
             ) : approvedFiles.length === 0 ? (
               <EmptyState icon={udIconInbox} title="No shared files" desc="Files shared with you by others will appear here." />
             ) : (
-              <div className="ud-shared-files-grid grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}>
+              <div className="ud-shared-files-grid grid gap-3 grid-cols-1 sm:grid-cols-2">
                 {approvedFiles.map((af) => {
                   const cd = getCountdown(af.expiry_time);
                   const isExpired = cd?.expired;
@@ -551,7 +551,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
       <div className="admin-dash-fade-up admin-dash-delay-3 mb-8">
         <DashboardCard hoverLift={false}>
           <SectionHeader title="Security Info" subtitle="Your account security status" />
-          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div className="ud-security-inner group rounded-2xl border border-gray-100/90 bg-gradient-to-br from-emerald-50/50 via-white/80 to-white p-5 shadow-sm ring-1 ring-black/[0.03] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-emerald-200/90 hover:shadow-md hover:ring-emerald-200/20 dark:border-slate-600/50 dark:from-emerald-500/8 dark:via-slate-800/50 dark:to-slate-800/70 dark:ring-white/[0.04] dark:hover:border-emerald-500/35 dark:hover:ring-emerald-500/10">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 dark:bg-emerald-500/10 dark:text-emerald-400">
