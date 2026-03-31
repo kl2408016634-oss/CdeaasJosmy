@@ -1818,6 +1818,72 @@ select {
     backdrop-filter: blur(2px);
     animation: fadeIn 0.25s ease;
   }
+
+  /* Keep all user pages readable on phones/tablets */
+  .user-saas-main {
+    padding: 16px 14px 24px;
+  }
+
+  .user-saas-footer {
+    padding: 14px 14px 18px;
+  }
+
+  .user-saas-main .page-container,
+  .user-saas-main .admin-page-shell.admin-tactile-page {
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+
+  .user-saas-main .page-container h1,
+  .user-saas-main .page-container h2,
+  .user-saas-main .admin-page-shell h1,
+  .user-saas-main .admin-page-shell h2 {
+    font-size: clamp(18px, 4.8vw, 24px);
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .user-saas-main .page-container p,
+  .user-saas-main .admin-page-shell p,
+  .user-saas-main .page-container span,
+  .user-saas-main .admin-page-shell span,
+  .user-saas-main .page-container td,
+  .user-saas-main .page-container th {
+    font-size: clamp(12px, 3.4vw, 14px);
+  }
+
+  .user-saas-main .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .user-saas-main .table-responsive table {
+    min-width: 560px;
+  }
+
+  .user-saas-main input,
+  .user-saas-main select,
+  .user-saas-main textarea,
+  .user-saas-main button {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .user-saas-main {
+    padding: 12px 10px 20px;
+  }
+
+  .user-saas-main .page-container,
+  .user-saas-main .admin-page-shell.admin-tactile-page {
+    border-radius: 14px;
+    padding: 12px 10px 14px;
+  }
+
+  .user-saas-main .table-responsive table {
+    min-width: 500px;
+  }
 }
 
 [data-theme="dark"] .app-root--admin-saas,
