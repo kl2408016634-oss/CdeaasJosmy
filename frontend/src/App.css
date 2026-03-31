@@ -1277,6 +1277,11 @@ select {
   gap: 12px;
   padding: 22px 20px;
   border-bottom: 1px solid #f1f5f9;
+  position: relative;
+}
+
+.user-saas-sidebar-close {
+  display: none;
 }
 
 .admin-saas-logo-icon {
@@ -1817,6 +1822,22 @@ select {
     background: rgba(15, 23, 42, 0.35);
     backdrop-filter: blur(2px);
     animation: fadeIn 0.25s ease;
+  }
+  .user-saas-sidebar-close {
+    display: inline-flex;
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.35);
+    color: #e2e8f0;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
   }
 
   /* Keep all user pages readable on phones/tablets */

@@ -211,6 +211,20 @@ function App() {
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, []);
 
+  // Mobile UX: if user sidebar is open, browser Back closes it first.
+  useEffect(() => {
+    if (!userMobileNavOpen) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    try {
+      window.history.pushState({ userNavOpen: true }, '');
+    } catch {
+      // ignore pushState errors
+    }
+    const onPopState = () => setUserMobileNavOpen(false);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [userMobileNavOpen]);
+
   // ── Alert badge: backend-driven (count NEW alerts) ────────────
   // Badge count is from backend (status=NEW only), not localStorage.
   // Poll every 30s + refresh on page change and custom events.
@@ -689,6 +703,17 @@ function App() {
           )}
           <aside className={`user-saas-sidebar ${userMobileNavOpen ? 'is-open' : ''}`} aria-label="User navigation">
             <div className="user-saas-sidebar-brand">
+              <button
+                type="button"
+                className="user-saas-sidebar-close"
+                onClick={() => setUserMobileNavOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
               <div className="admin-saas-logo-icon">
                 <img src={josLogo} alt="JOSMY logo" className="admin-saas-logo-image" />
               </div>
