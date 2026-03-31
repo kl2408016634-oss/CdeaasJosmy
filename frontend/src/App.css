@@ -1805,10 +1805,6 @@ select {
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: 8px 0 40px rgba(15, 23, 42, 0.12);
   }
-  /* Stay above dim overlay so drawer + close control always receive taps */
-  .user-saas-sidebar {
-    z-index: 320;
-  }
   .admin-saas-sidebar.is-open,
   .user-saas-sidebar.is-open {
     transform: translateX(0);
@@ -1829,24 +1825,19 @@ select {
   }
   .user-saas-sidebar-close {
     display: inline-flex;
-    flex-shrink: 0;
-    position: relative;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    margin-left: 4px;
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 32px;
+    height: 32px;
     border: 1px solid rgba(129, 140, 248, 0.35);
-    border-radius: 12px;
+    border-radius: 10px;
     background: rgba(15, 23, 42, 0.35);
     color: #e2e8f0;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     z-index: 2;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    pointer-events: auto;
   }
 
   /* Keep all user pages readable on phones/tablets */
