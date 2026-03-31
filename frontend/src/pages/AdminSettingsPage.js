@@ -279,15 +279,29 @@ function AdminSettingsPage({ user }) {
           </div>
           <div style={st.row}>
             <div style={st.lbl}>Total Users</div>
-            <span style={st.val}>{systemInfo?.total_users ?? '—'}</span>
+            <span style={st.val}>
+              {Number.isFinite(Number(systemInfo?.total_users))
+                ? Number(systemInfo.total_users)
+                : (Number.isFinite(Number(systemInfo?.totalUsers)) ? Number(systemInfo.totalUsers) : 0)}
+            </span>
           </div>
           <div style={st.row}>
             <div style={st.lbl}>Total Encrypted Files</div>
-            <span style={st.val}>{systemInfo?.total_files ?? '—'}</span>
+            <span style={st.val}>
+              {Number.isFinite(Number(systemInfo?.total_files))
+                ? Number(systemInfo.total_files)
+                : (Number.isFinite(Number(systemInfo?.totalFiles)) ? Number(systemInfo.totalFiles) : 0)}
+            </span>
           </div>
           <div style={st.row}>
             <div style={st.lbl}>Storage Used</div>
-            <span style={st.val}>{systemInfo?.storage_used ? `${(systemInfo.storage_used / 1024 / 1024).toFixed(2)} MB` : '—'}</span>
+            <span style={st.val}>
+              {Number.isFinite(Number(systemInfo?.total_storage_mb))
+                ? `${Number(systemInfo.total_storage_mb).toFixed(1)} MB`
+                : (Number.isFinite(Number(systemInfo?.storage_used))
+                    ? `${(Number(systemInfo.storage_used) / 1024 / 1024).toFixed(2)} MB`
+                    : '0.0 MB')}
+            </span>
           </div>
           <div style={st.row}>
             <div style={st.lbl}>Platform</div>
@@ -295,7 +309,7 @@ function AdminSettingsPage({ user }) {
           </div>
           <div style={st.row}>
             <div style={st.lbl}>Backend</div>
-            <span style={st.val}>FastAPI + SQLite</span>
+            <span style={st.val}>FastAPI + SQL Database</span>
           </div>
           <div style={st.rowLast}>
             <div style={st.lbl}>Frontend</div>

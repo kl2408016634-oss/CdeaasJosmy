@@ -225,6 +225,20 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [userMobileNavOpen]);
 
+  const closeUserMobileNav = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        if (window.history.state && window.history.state.userNavOpen) {
+          window.history.back();
+          return;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    setUserMobileNavOpen(false);
+  }, []);
+
   // ── Alert badge: backend-driven (count NEW alerts) ────────────
   // Badge count is from backend (status=NEW only), not localStorage.
   // Poll every 30s + refresh on page change and custom events.
@@ -316,6 +330,10 @@ function App() {
     window.dispatchEvent(new CustomEvent('notif:read-all', { detail: { ids, readAt } }));
   }, []);
 
+  const trackNotificationsCleared = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('notif:clear-all'));
+  }, []);
+
   const handleMarkRead = async (id) => {
     try {
       await markNotificationRead(id);
@@ -332,6 +350,7 @@ function App() {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadNotifs(0);
       trackNotificationsReadBulk(unreadIds);
+      setNotifDropdown(true);
     } catch {}
   };
 
@@ -352,6 +371,8 @@ function App() {
       setUnreadNotifs(0);
       setNotifReadAt({});
       saveNotifReadMap({});
+      trackNotificationsCleared();
+      setNotifDropdown(false);
     } catch {}
   };
 
@@ -698,29 +719,33 @@ function App() {
             <div
               role="presentation"
               className="user-saas-overlay"
-              onClick={() => setUserMobileNavOpen(false)}
+              onClick={closeUserMobileNav}
             />
           )}
           <aside className={`user-saas-sidebar ${userMobileNavOpen ? 'is-open' : ''}`} aria-label="User navigation">
             <div className="user-saas-sidebar-brand">
+              <div className="admin-saas-logo-icon">
+                <img src={josLogo} alt="JOSMY logo" className="admin-saas-logo-image" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="admin-saas-logo-title">JOSMY</div>
+                <div className="admin-saas-logo-sub">JOSMY Console</div>
+              </div>
               <button
                 type="button"
                 className="user-saas-sidebar-close"
-                onClick={() => setUserMobileNavOpen(false)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeUserMobileNav();
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Close navigation menu"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
-              <div className="admin-saas-logo-icon">
-                <img src={josLogo} alt="JOSMY logo" className="admin-saas-logo-image" />
-              </div>
-              <div>
-                <div className="admin-saas-logo-title">JOSMY</div>
-                <div className="admin-saas-logo-sub">JOSMY Console</div>
-              </div>
             </div>
             <nav className="admin-saas-nav">
               <SidebarItem icon="dashboard" label="Dashboard" page="dashboard" current={currentPage} onClick={userNavigate} navClass="admin-saas-nav-item" />
@@ -781,6 +806,7 @@ function App() {
                       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 298 }} onClick={() => setNotifDropdown(false)} />
                       <div
                         className="user-saas-notif-dropdown"
+                        onClick={(e) => e.stopPropagation()}
                         style={{
                           position: 'absolute',
                           right: 0,
@@ -801,12 +827,12 @@ function App() {
                           <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>Notifications</span>
                           <div style={{ display: 'flex', gap: 8 }}>
                             {visibleNotifications.length > 0 && (
-                              <button type="button" onClick={handleClearAllNotifs} style={{ border: 'none', background: 'none', color: 'var(--red)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); handleClearAllNotifs(); }} style={{ border: 'none', background: 'none', color: 'var(--red)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                                 Clear All
                               </button>
                             )}
                             {unreadNotifs > 0 && (
-                              <button type="button" onClick={handleMarkAllRead} style={{ border: 'none', background: 'none', color: 'var(--blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                              <button type="button" onClick={(e) => { e.stopPropagation(); handleMarkAllRead(); }} style={{ border: 'none', background: 'none', color: 'var(--blue)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                                 Mark all read
                               </button>
                             )}

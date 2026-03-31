@@ -28,6 +28,8 @@ from app.database import get_db
 from app.auth.firebase_auth import get_current_user
 from app.models.user import User
 from app.models.encrypted_file import EncryptedFile
+from app.models.access_request import AccessRequest
+from app.models.otp_verification import OTPVerification
 from app.audit.logger import log_event
 from app.request_ip import client_ip
 from app.routes.otp import verify_otp_completed
@@ -307,6 +309,10 @@ def delete_encrypted_file(
 
     # Delete encrypted blob from S3
     s3_http.delete_encrypted_blob(file.storage_path)
+
+    # Remove dependent rows first to avoid FK integrity errors on file delete.
+    db.query(AccessRequest).filter(AccessRequest.file_id == file_id).delete(synchronize_session=False)
+    db.query(OTPVerification).filter(OTPVerification.file_id == file_id).delete(synchronize_session=False)
 
     db.delete(file)
 

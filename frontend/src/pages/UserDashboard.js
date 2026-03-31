@@ -320,11 +320,18 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
         return next;
       });
     };
+    const onNotifClearAll = () => {
+      setNotifications([]);
+      setNotifReadAt({});
+      saveNotifReadMap({});
+    };
     window.addEventListener('notif:read', onNotifRead);
     window.addEventListener('notif:read-all', onNotifReadAll);
+    window.addEventListener('notif:clear-all', onNotifClearAll);
     return () => {
       window.removeEventListener('notif:read', onNotifRead);
       window.removeEventListener('notif:read-all', onNotifReadAll);
+      window.removeEventListener('notif:clear-all', onNotifClearAll);
     };
   }, []);
 

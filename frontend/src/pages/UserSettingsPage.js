@@ -212,7 +212,7 @@ function UserSettingsPage({ user }) {
         </div>
         <div style={st.row}><div style={st.lbl}>Platform</div><span style={st.val}>JOSMY v1.0</span></div>
         <div style={st.row}><div style={st.lbl}>Architecture</div><span style={st.val}>Zero-Knowledge Encryption</span></div>
-        <div style={st.rowLast}><div style={st.lbl}>Backend</div><span style={st.val}>FastAPI + SQLite</span></div>
+        <div style={st.rowLast}><div style={st.lbl}>Backend</div><span style={st.val}>FastAPI + SQL Database</span></div>
       </div>
 
       {saved && (
