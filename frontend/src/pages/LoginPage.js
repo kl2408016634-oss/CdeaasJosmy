@@ -28,6 +28,9 @@ function requireSessionToken(result, label) {
 }
 
 function LoginPage({ onLogin, sessionExpired }) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= 900 : false
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -49,6 +52,13 @@ function LoginPage({ onLogin, sessionExpired }) {
       otpInputRef.current.focus();
     }
   }, [otpStep]);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 900);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -109,7 +119,7 @@ function LoginPage({ onLogin, sessionExpired }) {
   };
 
   return (
-    <div style={styles.page}>
+    <div style={{ ...styles.page, flexDirection: isMobile ? 'column' : 'row', overflowX: 'hidden' }}>
       {/* Animated background orbs */}
       <div style={styles.bgOrbs}>
         <div style={styles.orb1} />
@@ -118,9 +128,15 @@ function LoginPage({ onLogin, sessionExpired }) {
       </div>
 
       {/* Left branding panel */}
-      <div style={styles.brandPanel}>
+      <div style={{
+        ...styles.brandPanel,
+        flex: isMobile ? '0 0 auto' : styles.brandPanel.flex,
+        width: isMobile ? '100%' : undefined,
+        minHeight: isMobile ? 'auto' : undefined,
+        padding: isMobile ? '34px 20px 26px' : styles.brandPanel.padding,
+      }}>
         <div style={styles.brandPanelOverlay} />
-        <div style={styles.brandContent}>
+        <div style={{ ...styles.brandContent, maxWidth: isMobile ? '100%' : styles.brandContent.maxWidth }}>
           {/* Animated lock icon */}
           <div style={styles.brandIconOuter}>
             <div style={styles.brandIcon}>
@@ -130,8 +146,8 @@ function LoginPage({ onLogin, sessionExpired }) {
               </svg>
             </div>
           </div>
-          <h1 style={styles.brandTitle}>JOSMY</h1>
-          <p style={styles.brandSubtitle}>Cloud Data Encryption as a Service</p>
+          <h1 style={{ ...styles.brandTitle, fontSize: isMobile ? 40 : styles.brandTitle.fontSize }}>JOSMY</h1>
+          <p style={{ ...styles.brandSubtitle, fontSize: isMobile ? 14 : styles.brandSubtitle.fontSize }}>Cloud Data Encryption as a Service</p>
           <div style={styles.brandDivider} />
           <div style={styles.featureList}>
             <FeatureItem text="AES-256-GCM client-side encryption" delay={0} />
@@ -141,7 +157,7 @@ function LoginPage({ onLogin, sessionExpired }) {
           </div>
 
           {/* Security stats */}
-          <div style={styles.statsRow}>
+          <div style={{ ...styles.statsRow, marginTop: isMobile ? 20 : styles.statsRow.marginTop, padding: isMobile ? '14px 0 4px' : styles.statsRow.padding }}>
             <div style={styles.stat}>
               <div style={styles.statValue}>256-bit</div>
               <div style={styles.statLabel}>Encryption</div>
@@ -164,8 +180,8 @@ function LoginPage({ onLogin, sessionExpired }) {
       </div>
 
       {/* Right login panel */}
-      <div style={styles.formPanel}>
-        <div style={styles.formCard}>
+      <div style={{ ...styles.formPanel, padding: isMobile ? '24px 16px 30px' : styles.formPanel.padding }}>
+        <div style={{ ...styles.formCard, maxWidth: isMobile ? 520 : styles.formCard.maxWidth }}>
           {sessionExpired && (
             <div style={styles.expiredBanner}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
