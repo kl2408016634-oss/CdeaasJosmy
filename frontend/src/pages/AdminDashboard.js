@@ -110,16 +110,20 @@ function AdminDashboard() {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(new Date());
+  const inFlightRef = useRef(false);
 
   useEffect(() => { loadMetrics(); }, []);
   useEffect(() => {
     const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       loadMetrics();
-    }, 30000);
+    }, 60000);
     return () => clearInterval(id);
   }, []);
 
   const loadMetrics = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const raw = await getAdminDashboard();
       const merged = { ...defaultMetrics };
@@ -134,6 +138,7 @@ function AdminDashboard() {
     } finally {
       setLoading(false);
       setLastRefresh(new Date());
+      inFlightRef.current = false;
     }
   };
 

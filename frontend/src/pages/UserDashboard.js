@@ -390,7 +390,7 @@ function UserDashboard({ currentUserId, onNavigate, onDecryptRequest }) {
           )}
         </DashboardCard>
 
-        <DashboardCard securityLevel={riskLevel}>
+        <DashboardCard securityLevel={riskLevel} className="self-start h-fit w-full">
           <SectionHeader title="Quick Summary" subtitle="Overview of your workspace" />
           <div className="flex flex-col">
             <div className={`ud-summary-row flex items-center gap-3 rounded-lg px-2 py-3.5 transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-slate-700/40 ${pendingIn > 0 ? 'ud-summary-row--active' : ''}`}>

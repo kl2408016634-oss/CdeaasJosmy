@@ -160,6 +160,8 @@ function App() {
 
   const lastActivityRef = useRef(Date.now());
   const timerRef = useRef(null);
+  const alertsPollRef = useRef(null);
+  const notifPollRef = useRef(null);
 
   // Derived state — must be declared BEFORE any useEffect that references it
   const isAdmin = user?.role === 'admin';
@@ -241,17 +243,21 @@ function App() {
 
   // ── Alert badge: backend-driven (count NEW alerts) ────────────
   // Badge count is from backend (status=NEW only), not localStorage.
-  // Poll every 30s + refresh on page change and custom events.
+  // Poll every 60s and skip while tab is hidden.
   useEffect(() => {
     if (!isAuthenticated || !isAdmin) return;
     const fetchAlertCount = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (alertsPollRef.current) return;
+      alertsPollRef.current = true;
       try {
         const data = await getNewAlertCount();
         setUnreviewedAlerts(data.count || 0);
       } catch { /* ignore auth errors during logout */ }
+      finally { alertsPollRef.current = false; }
     };
     fetchAlertCount();
-    const interval = setInterval(fetchAlertCount, 30000);
+    const interval = setInterval(fetchAlertCount, 60000);
     // Also refresh on custom event (when admin opens alert list)
     window.addEventListener('alertsReviewed', fetchAlertCount);
     return () => {
@@ -286,12 +292,16 @@ function App() {
   useEffect(() => {
     if (!isAuthenticated || user?.role === 'admin') return;
     const loadNotifCount = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (notifPollRef.current) return;
+      notifPollRef.current = true;
       getUnreadNotificationCount()
         .then(data => setUnreadNotifs(data?.count || 0))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { notifPollRef.current = false; });
     };
     loadNotifCount();
-    const interval = setInterval(loadNotifCount, 30000); // Poll every 30s
+    const interval = setInterval(loadNotifCount, 60000); // Poll every 60s
     return () => clearInterval(interval);
   }, [isAuthenticated, currentPage, user?.role]);
 
