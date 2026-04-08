@@ -64,10 +64,14 @@ def is_smtp_configured():
     return _resend_configured() or _smtp_configured()
 
 
-def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str | None) -> bool:
+def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str | None) -> str | None:
+    """
+    POST to Resend. Returns None on success; on failure returns a short message for logs/UI.
+    Resend requires a User-Agent header (403 error code 1010 otherwise).
+    """
     api_key = (os.environ.get("RESEND_API_KEY") or "").strip()
     if not api_key:
-        return False
+        return "RESEND_API_KEY is empty."
 
     from_addr = (os.environ.get("RESEND_FROM") or "").strip()
     if not from_addr:
@@ -83,7 +87,6 @@ def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str
         payload["html"] = html_body
 
     data = json.dumps(payload).encode("utf-8")
-    # Resend blocks requests without User-Agent (403, error code 1010).
     req = urllib.request.Request(
         RESEND_API_URL,
         data=data,
@@ -98,16 +101,18 @@ def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str
         with urllib.request.urlopen(req, timeout=30) as resp:
             body = resp.read()
             if 200 <= resp.status < 300:
-                return True
-            print(f"[EMAIL ERROR] Resend HTTP {resp.status}: {body.decode('utf-8', errors='replace')[:500]}")
-            return False
+                return None
+            detail = body.decode("utf-8", errors="replace")[:800]
+            print(f"[EMAIL ERROR] Resend HTTP {resp.status}: {detail}")
+            return f"Resend HTTP {resp.status}: {detail}"
     except urllib.error.HTTPError as e:
         err = e.read().decode("utf-8", errors="replace") if e.fp else str(e)
-        print(f"[EMAIL ERROR] Resend failed: {e.code} {err[:500]}")
-        return False
+        err = err[:800]
+        print(f"[EMAIL ERROR] Resend failed: {e.code} {err}")
+        return f"Resend HTTP {e.code}: {err}"
     except Exception as e:
         print(f"[EMAIL ERROR] Resend failed: {e}")
-        return False
+        return f"Resend error: {e}"
 
 
 def _send_via_smtp(
@@ -144,7 +149,18 @@ def _send_via_smtp(
 def send_plain_email(recipient_email: str, subject: str, body_text: str) -> bool:
     """Plain-text only (admin notifications). Uses Resend if configured, else SMTP."""
     if _resend_configured():
-        return _send_via_resend(recipient_email, subject, body_text, None)
+        if _send_via_resend(recipient_email, subject, body_text, None) is None:
+            return True
+        if _smtp_configured():
+            smtp_email, _, _, _ = get_smtp_credentials()
+            return _send_via_smtp(
+                recipient_email,
+                subject,
+                body_text,
+                None,
+                f"CDEaaS Admin <{smtp_email}>",
+            )
+        return False
     if _smtp_configured():
         smtp_email, _, _, _ = get_smtp_credentials()
         return _send_via_smtp(
@@ -196,16 +212,17 @@ def send_otp_email(recipient_email, otp_code, filename, expires_minutes):
         """
 
     if _resend_configured():
-        ok = _send_via_resend(recipient_email, subject, text_body, html_body)
-        if ok:
+        rerr = _send_via_resend(recipient_email, subject, text_body, html_body)
+        if rerr is None:
             print(f"[EMAIL] OTP sent to {recipient_email} (Resend)")
             return True
         print("[EMAIL] Resend did not accept the message; see [EMAIL ERROR] logs above.")
         if not _smtp_configured():
-            raise OtpEmailSendError(
-                "Resend rejected or failed the send. Fix RESEND_API_KEY / RESEND_FROM / domain, "
-                "or set SMTP_EMAIL + SMTP_PASSWORD as a fallback."
+            hint = (
+                " Resend test mode: you may only send to your own signup email unless the "
+                "recipient is added under Audience, or verify a domain and use RESEND_FROM."
             )
+            raise OtpEmailSendError(f"{rerr}.{hint}")
         print("[EMAIL] Trying SMTP fallback after Resend failure.")
 
     if not _smtp_configured():
