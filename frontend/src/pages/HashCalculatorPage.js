@@ -418,3 +418,4 @@ const s = {
 };
 
 export default HashCalculatorPage;
+

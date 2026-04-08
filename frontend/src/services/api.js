@@ -70,6 +70,29 @@ export function getApiBaseUrl() {
   return resolveApiBaseUrl();
 }
 
+/**
+ * When the production build has no REACT_APP_API_URL and no runtime override,
+ * the client defaults to http://127.0.0.1:8000 — which breaks hosted frontends (Vercel, etc.).
+ * Returns a short admin-facing message, or null when the API base is explicitly configured.
+ */
+export function getApiConfigurationWarning() {
+  if (typeof window === 'undefined') return null;
+  if (process.env.NODE_ENV !== 'production') return null;
+  try {
+    const h = String(window.location.hostname || '');
+    if (h === 'localhost' || h === '127.0.0.1') return null;
+  } catch {
+    return null;
+  }
+  resolveApiBaseUrl();
+  if (__CDEAA_API_BASE_SOURCE !== 'default') return null;
+  return (
+    'Backend URL is not set for this deployment. In Vercel → Project → Settings → Environment Variables, ' +
+    'add REACT_APP_API_URL with your API base URL (no trailing slash), e.g. https://your-api.onrender.com, ' +
+    'then redeploy. Or set window.__CDEAA_API_URL_OVERRIDE__ in public/index.html before the app loads.'
+  );
+}
+
 (function validateApiBaseUrl() {
   const base = getApiBaseUrl();
   try {
@@ -102,6 +125,19 @@ export function getApiBaseUrl() {
         console.error(
           '[CDEaaS] REACT_APP_API_URL matches the React dev server origin — API calls would hit :3000 and return HTML. Set REACT_APP_API_URL=http://127.0.0.1:8000 and restart npm.'
         );
+      }
+    } else {
+      try {
+        const h = String(window.location.hostname || '');
+        if (h && h !== 'localhost' && h !== '127.0.0.1' && __CDEAA_API_BASE_SOURCE === 'default') {
+          console.error(
+            '[CDEaaS] Production UI is calling',
+            base,
+            '— set REACT_APP_API_URL at build time (Vercel env) or window.__CDEAA_API_URL_OVERRIDE__ in index.html.'
+          );
+        }
+      } catch {
+        /* ignore */
       }
     }
   }

@@ -18,6 +18,11 @@
     </style>
 </head>
 <body>
+    <!--
+      Production (e.g. Vercel): if REACT_APP_API_URL was not set at build time, uncomment ONE line below
+      and set your FastAPI base URL (no trailing slash). Redeploy. Local dev ignores this.
+    -->
+    <!-- <script>window.__CDEAA_API_URL_OVERRIDE__ = 'https://your-api.example.com';</script> -->
     <!-- Runs before the React bundle: ensures API never defaults to this page origin (:3000) on local dev. -->
     <script>
       (function () {
@@ -31,6 +36,15 @@
           if (localDev) {
             window.__CDEAA_API_URL_OVERRIDE__ =
               window.__CDEAA_API_URL_OVERRIDE__ || 'http://127.0.0.1:8000';
+          }
+          /* Production: same API URL even if host forgot REACT_APP_API_URL at build (fixes “Failed to fetch”). */
+          var prodHost =
+            h === 'cdeaasjosmy.me' ||
+            h === 'www.cdeaasjosmy.me' ||
+            h === 'cdeaas-frontend.vercel.app';
+          if (prodHost) {
+            window.__CDEAA_API_URL_OVERRIDE__ =
+              window.__CDEAA_API_URL_OVERRIDE__ || 'https://cdeaas-backend.onrender.com';
           }
         } catch (e) {}
       })();

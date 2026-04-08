@@ -338,10 +338,11 @@ def login_user(
             filename="Login",
             expires_minutes=OTP_EXPIRY_MINUTES,
         )
-    except OtpEmailSendError:
+    except OtpEmailSendError as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Could not send verification email. Check server logs and email provider settings.",
+            detail=str(e)
+            or "Could not send verification email. Check server logs and email provider settings.",
         )
 
     otp_record = OTPVerification(

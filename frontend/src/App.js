@@ -46,6 +46,7 @@ import {
   getNewAlertCount,
   AUTH_TOKEN_STORAGE_KEY,
   normalizeSessionToken,
+  getApiConfigurationWarning,
 } from './services/api';
 
 // Styles
@@ -162,6 +163,8 @@ function App() {
   const timerRef = useRef(null);
   const alertsPollRef = useRef(null);
   const notifPollRef = useRef(null);
+
+  const apiConfigWarning = useMemo(() => getApiConfigurationWarning(), []);
 
   // Derived state — must be declared BEFORE any useEffect that references it
   const isAdmin = user?.role === 'admin';
@@ -493,22 +496,38 @@ function App() {
 
   if (loading) {
     return (
-      <div style={styles.loadingContainer}>
-        <div style={styles.loadingIconWrap}>
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
+      <>
+        {apiConfigWarning && (
+          <div role="alert" style={styles.apiConfigBanner}>
+            {apiConfigWarning}
+          </div>
+        )}
+        <div style={styles.loadingContainer}>
+          <div style={styles.loadingIconWrap}>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div style={styles.loadingSpinner} />
+          <p style={{ marginTop: 20, color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, letterSpacing: '0.5px' }}>Loading CDEaaS...</p>
+          <p style={{ marginTop: 4, color: 'var(--text-faint)', fontSize: 12 }}>Initializing secure environment</p>
         </div>
-        <div style={styles.loadingSpinner} />
-        <p style={{ marginTop: 20, color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, letterSpacing: '0.5px' }}>Loading CDEaaS...</p>
-        <p style={{ marginTop: 4, color: 'var(--text-faint)', fontSize: 12 }}>Initializing secure environment</p>
-      </div>
+      </>
     );
   }
 
   if (!isAuthenticated) {
-    return <LoginPage onLogin={handleLogin} sessionExpired={sessionExpired} />;
+    return (
+      <>
+        {apiConfigWarning && (
+          <div role="alert" style={styles.apiConfigBanner}>
+            {apiConfigWarning}
+          </div>
+        )}
+        <LoginPage onLogin={handleLogin} sessionExpired={sessionExpired} />
+      </>
+    );
   }
 
   // isAdmin is already declared above (before useEffects)
@@ -577,6 +596,11 @@ function App() {
       style={styles.app}
       className={isAdmin ? 'app-root app-root--admin-saas' : 'app-root app-root--user-saas'}
     >
+      {apiConfigWarning && (
+        <div role="alert" style={styles.apiConfigBanner}>
+          {apiConfigWarning}
+        </div>
+      )}
       {/* Session Warning */}
       {sessionWarning && (
         <div className="session-warning">
@@ -1174,6 +1198,19 @@ const styles = {
     transition: 'all var(--transition)',
     letterSpacing: 'var(--tracking-wide)',
     textTransform: 'uppercase',
+  },
+  apiConfigBanner: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '12px 16px',
+    background: 'var(--yellow-light)',
+    color: 'var(--yellow)',
+    borderBottom: '1px solid rgba(202,138,4,0.28)',
+    fontSize: 13,
+    fontWeight: 600,
+    lineHeight: 1.45,
+    textAlign: 'center',
+    flexShrink: 0,
   },
   loadingContainer: {
     display: 'flex',

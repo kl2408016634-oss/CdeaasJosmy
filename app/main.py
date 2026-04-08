@@ -357,6 +357,7 @@ from app.models.user import User
 import bcrypt as _bcrypt
 import uuid as _uuid
 
+
 def seed_accounts():
     """
     Seed the admin account with a real hashed password.
@@ -397,6 +398,7 @@ def seed_accounts():
         db.rollback()
     finally:
         db.close()
+
 
 try:
     seed_accounts()

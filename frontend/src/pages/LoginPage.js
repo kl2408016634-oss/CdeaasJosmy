@@ -349,11 +349,17 @@ function LoginPage({ onLogin, sessionExpired }) {
                   {loading ? (
                     <span style={styles.btnContent}>
                       <span style={styles.spinner} />
-                      Please wait...
+                      {isSignup ? 'Creating your account…' : 'Signing in…'}
                     </span>
                   ) : (isSignup ? 'Create Account' : 'Sign In')}
                 </button>
               </form>
+
+              {loading && !isSignup && (
+                <p style={styles.loadingHint} aria-live="polite">
+                  Verifying your password and sending a login code by email usually takes a few seconds (PBKDF2 runs later, when you encrypt files in the browser).
+                </p>
+              )}
 
               <p style={styles.switchText}>
                 {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
@@ -634,6 +640,14 @@ const styles = {
     width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)',
     borderTop: '2px solid #fff', borderRadius: '50%',
     animation: 'spin 0.7s linear infinite', display: 'inline-block',
+  },
+  loadingHint: {
+    marginTop: 14,
+    marginBottom: 0,
+    fontSize: 13,
+    lineHeight: 1.45,
+    color: 'var(--text-muted)',
+    textAlign: 'center',
   },
   switchText: {
     fontSize: 15,

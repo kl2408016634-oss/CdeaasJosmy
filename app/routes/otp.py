@@ -170,11 +170,11 @@ def _create_otp_failure_alert(db: Session, user: User, reason: str, ip: Optional
     """
     Create a persistent security alert when OTP verification fails.
 
-    Security rationale (for viva):
+    Security rationale:
     - Every OTP failure MUST generate a security alert with status=NEW
     - Alerts are NEVER auto-reviewed — admin must explicitly acknowledge them
     - This ensures brute-force attempts are always surfaced to the admin
-    - The badge count is derived from alerts with status=NEW only
+    - The badge count is derived from alerts with status=NEW only 
     """
     # Count recent failures for this user to determine severity
     from sqlalchemy import func as sqlfunc
@@ -325,10 +325,11 @@ def request_otp(
             filename=file.original_filename,
             expires_minutes=OTP_EXPIRY_MINUTES,
         )
-    except OtpEmailSendError:
+    except OtpEmailSendError as e:
         raise HTTPException(
             status_code=503,
-            detail="Could not send verification email. Check server logs and email provider settings.",
+            detail=str(e)
+            or "Could not send verification email. Check server logs and email provider settings.",
         )
 
     otp_record = OTPVerification(
