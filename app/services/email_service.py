@@ -83,12 +83,14 @@ def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str
         payload["html"] = html_body
 
     data = json.dumps(payload).encode("utf-8")
+    # Resend blocks requests without User-Agent (403, error code 1010).
     req = urllib.request.Request(
         RESEND_API_URL,
         data=data,
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "User-Agent": "CDEaaS-Backend/1.0 (Resend)",
         },
         method="POST",
     )
