@@ -755,7 +755,6 @@ function App() {
             <div
               role="presentation"
               className="user-saas-overlay"
-              onPointerDown={closeUserMobileNav}
               onClick={closeUserMobileNav}
             />
           )}
@@ -763,7 +762,6 @@ function App() {
             className={`user-saas-sidebar ${userMobileNavOpen ? 'is-open' : ''}`}
             aria-label="User navigation"
             onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="user-saas-sidebar-brand">
               <div className="admin-saas-logo-icon">
@@ -806,12 +804,7 @@ function App() {
             </div>
           </aside>
 
-          <div
-            className="user-saas-column"
-            onClick={() => {
-              if (userMobileNavOpen) closeUserMobileNav();
-            }}
-          >
+          <div className="user-saas-column">
             <header className="user-saas-topbar">
               <div className="admin-saas-topbar-left">
                 <button

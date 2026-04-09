@@ -1802,9 +1802,11 @@ select {
   }
   .admin-saas-sidebar,
   .user-saas-sidebar {
+    animation: none;
     transform: translateX(-100%);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: 8px 0 40px rgba(15, 23, 42, 0.12);
+    z-index: 320;
   }
   .admin-saas-sidebar.is-open,
   .user-saas-sidebar.is-open {
@@ -1822,17 +1824,8 @@ select {
     z-index: 315;
     background: rgba(15, 23, 42, 0.35);
     backdrop-filter: blur(2px);
-    animation: fadeIn 0.25s ease;
     pointer-events: auto;
     touch-action: manipulation;
-  }
-  .admin-saas-sidebar,
-  .user-saas-sidebar {
-    z-index: 320;
-  }
-  .user-saas-layout--nav-open .user-saas-overlay,
-  .user-saas-layout--nav-open .user-saas-sidebar {
-    pointer-events: auto;
   }
   .admin-saas-sidebar-close,
   .user-saas-sidebar-close {
@@ -1911,9 +1904,11 @@ select {
   }
   .admin-saas-sidebar,
   .user-saas-sidebar {
+    animation: none;
     transform: translateX(-100%);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     box-shadow: 8px 0 40px rgba(15, 23, 42, 0.12);
+    z-index: 320;
   }
   .admin-saas-sidebar.is-open,
   .user-saas-sidebar.is-open {
@@ -1931,17 +1926,8 @@ select {
     z-index: 315;
     background: rgba(15, 23, 42, 0.35);
     backdrop-filter: blur(2px);
-    animation: fadeIn 0.25s ease;
     pointer-events: auto;
     touch-action: manipulation;
-  }
-  .admin-saas-sidebar,
-  .user-saas-sidebar {
-    z-index: 320;
-  }
-  .user-saas-layout--nav-open .user-saas-overlay,
-  .user-saas-layout--nav-open .user-saas-sidebar {
-    pointer-events: auto;
   }
   .admin-saas-sidebar-close,
   .user-saas-sidebar-close {
