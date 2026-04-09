@@ -29,7 +29,7 @@ function requireSessionToken(result, label) {
 
 function LoginPage({ onLogin, sessionExpired }) {
   const [isMobile, setIsMobile] = useState(
-    typeof window !== 'undefined' ? window.innerWidth <= 900 : false
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,7 +54,7 @@ function LoginPage({ onLogin, sessionExpired }) {
   }, [otpStep]);
 
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth <= 900);
+    const onResize = () => setIsMobile(window.innerWidth <= 768);
     onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);

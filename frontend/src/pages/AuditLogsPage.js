@@ -104,6 +104,9 @@ const iconAuditShield = (
 );
 
 function AuditLogsPage() {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('');
@@ -142,6 +145,13 @@ function AuditLogsPage() {
 
   useEffect(() => {
     loadLogs();
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 768);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const loadLogs = async () => {
@@ -287,6 +297,7 @@ function AuditLogsPage() {
   const effectivePageSize = Number.isFinite(pageSizeUsed) && pageSizeUsed > 0 ? pageSizeUsed : ITEMS_PER_PAGE;
   const totalPages = Math.ceil(sortedLogs.length / effectivePageSize);
   const safePage = Math.min(currentPage, Math.max(1, totalPages));
+  const maxVisiblePageButtons = isMobile ? 3 : 5;
   const paginatedLogs = sortedLogs.slice(
     (safePage - 1) * effectivePageSize,
     safePage * effectivePageSize
@@ -482,7 +493,7 @@ function AuditLogsPage() {
           padding: 26px 28px 28px;
           margin-bottom: 24px;
         }
-        @media (max-width: 900px) {
+        @media (max-width: 768px) {
           .audit-stats-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           }
@@ -499,9 +510,50 @@ function AuditLogsPage() {
           gap: 18px;
           margin-bottom: 22px;
         }
+        .audit-filter-date-wrap {
+          display: flex;
+          gap: 14px;
+          flex-wrap: wrap;
+          align-items: flex-end;
+        }
+        .audit-filter-actions {
+          margin-left: auto;
+        }
         @media (min-width: 1100px) {
           .audit-filter-row {
             flex-wrap: nowrap;
+          }
+        }
+        @media (max-width: 768px) {
+          .audit-log-main-panel {
+            padding: 18px 14px 16px;
+          }
+          .audit-filter-row {
+            gap: 12px;
+          }
+          .audit-filter-row > * {
+            width: 100%;
+            min-width: 0 !important;
+          }
+          .audit-filter-date-wrap {
+            width: 100%;
+            gap: 10px;
+          }
+          .audit-filter-date-wrap > * {
+            flex: 1 1 140px;
+            min-width: 0 !important;
+          }
+          .audit-filter-actions {
+            width: 100%;
+            margin-left: 0;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px !important;
+          }
+          .audit-filter-actions button {
+            width: 100%;
+            justify-content: center;
+            min-height: 42px;
           }
         }
         .audit-filter-input:focus-visible {
@@ -583,6 +635,63 @@ function AuditLogsPage() {
           color: #fff;
           border-color: transparent;
           box-shadow: 0 2px 8px rgba(99, 102, 241, 0.28);
+        }
+        .audit-mobile-list {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .audit-mobile-card {
+          border: 1px solid var(--border);
+          border-left-width: 3px;
+          border-radius: 12px;
+          padding: 12px;
+          background: var(--surface-90);
+          cursor: pointer;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .audit-mobile-card:hover {
+          border-color: rgba(99, 102, 241, 0.3);
+          box-shadow: 0 4px 14px rgba(99, 102, 241, 0.12);
+          background: var(--surface-95);
+        }
+        .audit-mobile-row {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .audit-mobile-title {
+          margin-top: 4px;
+          font-size: 12px;
+          font-weight: 700;
+          color: var(--text-secondary);
+          letter-spacing: 0.01em;
+        }
+        .audit-mobile-desc {
+          margin-top: 6px;
+          font-size: 13px;
+          color: var(--text-body);
+          line-height: 1.45;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+        }
+        .audit-mobile-meta {
+          margin-top: 8px;
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 4px;
+          font-size: 11px;
+          color: var(--text-muted);
+        }
+        .audit-mobile-meta code {
+          font-size: 11px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          color: var(--text-secondary);
         }
 
         @keyframes auditInsightOverlayIn {
@@ -1003,7 +1112,7 @@ function AuditLogsPage() {
               ))}
             </select>
           </div>
-          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <div className="audit-filter-date-wrap">
             <div style={{ ...s.filterGroup, flex: '0 1 148px', minWidth: 130 }}>
               <label style={s.filterLabel} htmlFor="audit-start-date">Start Date</label>
               <input id="audit-start-date" type="date" className="audit-filter-input" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={s.dateInput} />
@@ -1013,7 +1122,7 @@ function AuditLogsPage() {
               <input id="audit-end-date" type="date" className="audit-filter-input" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={s.dateInput} />
             </div>
           </div>
-          <div style={{ ...s.filterActions, marginLeft: 'auto' }}>
+          <div className="audit-filter-actions" style={{ ...s.filterActions, marginLeft: 'auto' }}>
             <button type="submit" style={s.filterBtn}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
@@ -1033,66 +1142,103 @@ function AuditLogsPage() {
         ) : (
           <>
             <div className="table-responsive audit-table-wrap" style={s.tableContainer}>
-              <table style={s.table}>
-                <thead>
-                  <tr>
-                    <th style={s.thStatic}>Timestamp{tzLabel ? ` (${tzLabel})` : ''}</th>
-                    <th style={s.thStatic}>Event</th>
-                    <th style={s.thStatic}>Description</th>
-                    <th style={s.thStatic}>Resource</th>
-                    <th style={s.thStatic}>User</th>
-                    <th style={s.thStatic}>IP Address</th>
-                    <th style={s.thOutcomeHead}>Outcome</th>
-                  </tr>
-                </thead>
-                <tbody>
+              {isMobile ? (
+                <div className="audit-mobile-list">
                   {paginatedLogs.map((log) => {
                     const tier = rowOutcomeTier(log.outcome);
                     const pillClass = tier === 'success' ? 'audit-event-pill audit-event-pill--success' : tier === 'failed' ? 'audit-event-pill audit-event-pill--failed' : 'audit-event-pill audit-event-pill--info';
                     const pillLabel = tier === 'success' ? 'Success' : tier === 'failed' ? 'Failed' : 'Info';
                     return (
-                      <tr
+                      <div
                         key={log.id}
-                        className="audit-log-row"
-                        style={{
-                          ...s.tr,
-                          cursor: 'pointer',
-                          borderLeft: `3px solid ${leftRowIndicatorColor(log.outcome)}`,
-                        }}
+                        className="audit-mobile-card"
+                        style={{ borderLeftColor: leftRowIndicatorColor(log.outcome) }}
                         onClick={() => handleView(log.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') handleView(log.id);
+                        }}
                       >
-                        <td style={s.tdTimestamp}>
-                          <div style={s.tdTimestampMain}>{formatDate(log.created_at)}</div>
-                          <div style={s.tdTimestampRel}>{formatRelative(log.created_at)}</div>
-                        </td>
-                        <td style={s.tdEvent}>
+                        <div className="audit-mobile-row">
                           <div>
                             <span className={pillClass}>{pillLabel}</span>
-                            <div style={s.tdEventTypeName}>{(log.event_type || '').replace(/_/g, ' ')}</div>
+                            <div className="audit-mobile-title">{(log.event_type || '').replace(/_/g, ' ')}</div>
                           </div>
-                        </td>
-                        <td style={s.tdDesc} title={log.description || undefined}>{log.description}</td>
-                        <td style={s.td}>
-                          <code style={s.resourceCode}>{log.resource || '—'}</code>
-                        </td>
-                        <td style={s.tdUser}>
-                          <div style={s.tdUserMain}>{log.user_email || '—'}</div>
-                          <div style={s.tdUserSub}>{log.user_id !== 'unknown' ? log.user_id : '—'}</div>
-                        </td>
-                        <td style={s.tdIp}>
-                          <div style={s.tdIpMain}>{log.ip_address}</div>
-                          {log.location && <div style={s.tdIpSub}>{log.location}</div>}
-                        </td>
-                        <td style={s.tdOutcome}>
-                          <span style={{ fontWeight: 700, fontSize: 13, color: outcomeCellColor(log.outcome) }}>
-                            {log.outcome || '—'}
-                          </span>
-                        </td>
-                      </tr>
+                          <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{formatRelative(log.created_at)}</span>
+                        </div>
+                        <div className="audit-mobile-desc">{log.description || '—'}</div>
+                        <div className="audit-mobile-meta">
+                          <span>{formatDate(log.created_at)}</span>
+                          <span>{log.user_email || '—'}</span>
+                          <span><code>{log.ip_address || '—'}</code>{log.location ? ` · ${log.location}` : ''}</span>
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
+                </div>
+              ) : (
+                <table style={s.table}>
+                  <thead>
+                    <tr>
+                      <th style={s.thStatic}>Timestamp{tzLabel ? ` (${tzLabel})` : ''}</th>
+                      <th style={s.thStatic}>Event</th>
+                      <th style={s.thStatic}>Description</th>
+                      <th style={s.thStatic}>Resource</th>
+                      <th style={s.thStatic}>User</th>
+                      <th style={s.thStatic}>IP Address</th>
+                      <th style={s.thOutcomeHead}>Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedLogs.map((log) => {
+                      const tier = rowOutcomeTier(log.outcome);
+                      const pillClass = tier === 'success' ? 'audit-event-pill audit-event-pill--success' : tier === 'failed' ? 'audit-event-pill audit-event-pill--failed' : 'audit-event-pill audit-event-pill--info';
+                      const pillLabel = tier === 'success' ? 'Success' : tier === 'failed' ? 'Failed' : 'Info';
+                      return (
+                        <tr
+                          key={log.id}
+                          className="audit-log-row"
+                          style={{
+                            ...s.tr,
+                            cursor: 'pointer',
+                            borderLeft: `3px solid ${leftRowIndicatorColor(log.outcome)}`,
+                          }}
+                          onClick={() => handleView(log.id)}
+                        >
+                          <td style={s.tdTimestamp}>
+                            <div style={s.tdTimestampMain}>{formatDate(log.created_at)}</div>
+                            <div style={s.tdTimestampRel}>{formatRelative(log.created_at)}</div>
+                          </td>
+                          <td style={s.tdEvent}>
+                            <div>
+                              <span className={pillClass}>{pillLabel}</span>
+                              <div style={s.tdEventTypeName}>{(log.event_type || '').replace(/_/g, ' ')}</div>
+                            </div>
+                          </td>
+                          <td style={s.tdDesc} title={log.description || undefined}>{log.description}</td>
+                          <td style={s.td}>
+                            <code style={s.resourceCode}>{log.resource || '—'}</code>
+                          </td>
+                          <td style={s.tdUser}>
+                            <div style={s.tdUserMain}>{log.user_email || '—'}</div>
+                            <div style={s.tdUserSub}>{log.user_id !== 'unknown' ? log.user_id : '—'}</div>
+                          </td>
+                          <td style={s.tdIp}>
+                            <div style={s.tdIpMain}>{log.ip_address}</div>
+                            {log.location && <div style={s.tdIpSub}>{log.location}</div>}
+                          </td>
+                          <td style={s.tdOutcome}>
+                            <span style={{ fontWeight: 700, fontSize: 13, color: outcomeCellColor(log.outcome) }}>
+                              {log.outcome || '—'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
 
               {filteredLogs.length === 0 && (
                 <div style={s.emptyState}>
@@ -1120,16 +1266,16 @@ function AuditLogsPage() {
                   <button type="button" className="audit-page-btn" disabled={safePage === 1} onClick={() => setCurrentPage(p => p - 1)}>
                     &#8249;
                   </button>
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  {Array.from({ length: Math.min(maxVisiblePageButtons, totalPages) }, (_, i) => {
                     let page;
-                    if (totalPages <= 5) {
+                    if (totalPages <= maxVisiblePageButtons) {
                       page = i + 1;
-                    } else if (currentPage <= 3) {
+                    } else if (currentPage <= Math.ceil(maxVisiblePageButtons / 2)) {
                       page = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      page = totalPages - 4 + i;
+                    } else if (currentPage >= totalPages - Math.floor(maxVisiblePageButtons / 2)) {
+                      page = totalPages - (maxVisiblePageButtons - 1) + i;
                     } else {
-                      page = currentPage - 2 + i;
+                      page = currentPage - Math.floor(maxVisiblePageButtons / 2) + i;
                     }
                     return (
                       <button

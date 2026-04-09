@@ -1794,7 +1794,7 @@ select {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .admin-saas-burger,
   .user-saas-topbar .admin-saas-burger {
     display: flex;
@@ -1888,6 +1888,41 @@ select {
   .user-saas-main textarea,
   .user-saas-main button {
     max-width: 100%;
+  }
+}
+
+/* Touch-device fallback: ensure mobile drawer works even if viewport width is reported larger. */
+@media (hover: none) and (pointer: coarse) {
+  .admin-saas-burger,
+  .user-saas-topbar .admin-saas-burger {
+    display: flex;
+  }
+  .admin-saas-sidebar,
+  .user-saas-sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 8px 0 40px rgba(15, 23, 42, 0.12);
+  }
+  .admin-saas-sidebar.is-open,
+  .user-saas-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .admin-saas-column,
+  .user-saas-column {
+    margin-left: 0;
+  }
+  .admin-saas-overlay,
+  .user-saas-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(2px);
+    animation: fadeIn 0.25s ease;
+  }
+  .user-saas-sidebar-close {
+    display: inline-flex;
   }
 }
 
@@ -2555,7 +2590,7 @@ select {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .user-dashboard.user-workspace-shell .premium-stat-card {
     padding: 16px;
   }
@@ -2922,6 +2957,38 @@ table tbody tr { transition: background-color 0.2s ease; }
   .table-responsive table { font-size: 12px; min-width: 500px; }
   .sidebar { width: 88vw; max-width: 328px; }
   .page-container h2 { font-size: 22px; }
+}
+
+/* Mobile comfort pass: keep controls readable and touch-friendly */
+@media (max-width: 768px) {
+  .page-container button,
+  .admin-page-shell button,
+  .user-saas-main button,
+  .admin-saas-main button {
+    min-height: 44px;
+  }
+
+  .page-container input,
+  .page-container select,
+  .page-container textarea,
+  .admin-page-shell input,
+  .admin-page-shell select,
+  .admin-page-shell textarea {
+    font-size: 16px;
+    min-height: 42px;
+  }
+
+  .admin-saas-topbar,
+  .user-saas-topbar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .admin-saas-main,
+  .user-saas-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════

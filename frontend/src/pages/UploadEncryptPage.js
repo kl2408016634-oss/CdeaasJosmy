@@ -8,11 +8,14 @@
  * - User can choose from 3 security levels (Standard / Enhanced / Maximum)
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { encryptFile, SECURITY_LEVELS } from '../services/encryption';
 import { uploadEncryptedFile } from '../services/api';
 
 function UploadEncryptPage({ onUploadComplete }) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
   const [selectedFile, setSelectedFile] = useState(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -24,6 +27,13 @@ function UploadEncryptPage({ onUploadComplete }) {
   const [error, setError] = useState('');
   const [benchmark, setBenchmark] = useState(null);
   const [uploadedOriginalHash, setUploadedOriginalHash] = useState(null);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 768);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const handleReset = () => {
     setSelectedFile(null);
@@ -135,10 +145,10 @@ function UploadEncryptPage({ onUploadComplete }) {
 
   return (
     <div className="page-container admin-page-shell admin-tactile-page">
-      <h2 style={styles.pageTitle}>Upload & Encrypt</h2>
+      <h2 style={{ ...styles.pageTitle, fontSize: isMobile ? 20 : styles.pageTitle.fontSize }}>Upload & Encrypt</h2>
 
       {/* Security banner */}
-      <div style={styles.securityBanner}>
+      <div style={{ ...styles.securityBanner, padding: isMobile ? '14px 14px' : styles.securityBanner.padding, gap: isMobile ? 10 : styles.securityBanner.gap }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
         </svg>
@@ -151,7 +161,7 @@ function UploadEncryptPage({ onUploadComplete }) {
         </div>
       </div>
 
-      <div style={styles.card}>
+      <div style={{ ...styles.card, padding: isMobile ? 16 : styles.card.padding, borderRadius: isMobile ? 16 : styles.card.borderRadius }}>
         <form onSubmit={handleEncryptAndUpload} style={styles.form}>
 
           {/* File Selection */}
@@ -179,7 +189,12 @@ function UploadEncryptPage({ onUploadComplete }) {
           {/* Security Level Selector */}
           <div style={styles.field}>
             <label style={styles.label}>Security Level</label>
-            <div style={styles.levelGrid}>
+            <div
+              style={{
+                ...styles.levelGrid,
+                gridTemplateColumns: isMobile ? '1fr' : styles.levelGrid.gridTemplateColumns,
+              }}
+            >
               {Object.values(SECURITY_LEVELS).map((level) => (
                 <button
                   key={level.id}
@@ -187,6 +202,7 @@ function UploadEncryptPage({ onUploadComplete }) {
                   onClick={() => setSecurityLevel(level.id)}
                   style={{
                     ...styles.levelCard,
+                    padding: isMobile ? '14px 12px' : styles.levelCard.padding,
                     borderColor: securityLevel === level.id ? level.color : 'var(--border)',
                     backgroundColor: securityLevel === level.id ? `${level.color}08` : 'var(--bg-card)',
                   }}
@@ -337,7 +353,7 @@ function UploadEncryptPage({ onUploadComplete }) {
           {status === 'done' ? (
             <button
               type="button"
-              style={styles.button}
+              style={{ ...styles.button, width: isMobile ? '100%' : 'auto' }}
               onClick={handleReset}
             >
               Upload Another File
@@ -347,6 +363,7 @@ function UploadEncryptPage({ onUploadComplete }) {
               type="submit"
               style={{
                 ...styles.button,
+                width: isMobile ? '100%' : 'auto',
                 opacity: (status === 'encrypting' || status === 'uploading') ? 0.6 : 1,
               }}
               disabled={status === 'encrypting' || status === 'uploading'}
@@ -384,7 +401,7 @@ function UploadEncryptPage({ onUploadComplete }) {
           )}
 
           {status === 'done' && (
-            <button type="button" style={styles.secondaryBtn} onClick={onUploadComplete}>
+            <button type="button" style={{ ...styles.secondaryBtn, width: isMobile ? '100%' : 'auto' }} onClick={onUploadComplete}>
               View My Encrypted Files
             </button>
           )}

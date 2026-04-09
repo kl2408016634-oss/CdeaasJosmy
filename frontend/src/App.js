@@ -231,17 +231,17 @@ function App() {
   }, [userMobileNavOpen]);
 
   const closeUserMobileNav = useCallback(() => {
+    // Always close immediately for reliable mobile UX.
+    setUserMobileNavOpen(false);
     if (typeof window !== 'undefined') {
       try {
         if (window.history.state && window.history.state.userNavOpen) {
           window.history.back();
-          return;
         }
       } catch {
         // ignore
       }
     }
-    setUserMobileNavOpen(false);
   }, []);
 
   // ── Alert badge: backend-driven (count NEW alerts) ────────────

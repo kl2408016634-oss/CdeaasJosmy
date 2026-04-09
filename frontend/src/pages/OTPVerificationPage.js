@@ -13,6 +13,9 @@ import { requestOTP, verifyOTP, downloadEncryptedFile, getFileMetadata, getEmail
 import { decryptFile } from '../services/encryption';
 
 function OTPVerificationPage({ fileId, onVerified, onCancel }) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
   const [otpCode, setOtpCode] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,6 +31,13 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
   const [emails, setEmails] = useState([]);
   const [selectedEmail, setSelectedEmail] = useState(null);
   const otpSentRef = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 768);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     if (otpSentRef.current) return;
@@ -173,10 +183,23 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
     : status === 'done' ? { bg: 'var(--green-light)', color: 'var(--green)', border: '#bbf7d0' }
     : { bg: 'var(--blue-light)', color: 'var(--blue)', border: '#bfdbfe' };
   return (
-    <div className="page-container admin-page-shell admin-tactile-page" style={st.container}>
+    <div
+      className="page-container admin-page-shell admin-tactile-page"
+      style={{
+        ...st.container,
+        gap: isMobile ? 14 : st.container.gap,
+      }}
+    >
       {/* Main OTP Card */}
-      <div style={st.card}>
-        <h2 style={st.title}>Two-Step Verification</h2>
+      <div
+        style={{
+          ...st.card,
+          padding: isMobile ? 16 : st.card.padding,
+          borderRadius: isMobile ? 16 : st.card.borderRadius,
+          maxWidth: isMobile ? '100%' : st.card.maxWidth,
+        }}
+      >
+        <h2 style={{ ...st.title, fontSize: isMobile ? 20 : st.title.fontSize }}>Two-Step Verification</h2>
         <p style={st.subtitle}>
           A verification code has been sent to your email.
           Click the button below to open your inbox and get the code.
@@ -216,14 +239,22 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
               <input
                 type="text" value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                style={st.otpInput} placeholder="000000" maxLength={6} autoFocus
+                style={{
+                  ...st.otpInput,
+                  width: isMobile ? '100%' : st.otpInput.width,
+                  maxWidth: isMobile ? '100%' : st.otpInput.width,
+                  fontSize: isMobile ? 26 : st.otpInput.fontSize,
+                  letterSpacing: isMobile ? 8 : st.otpInput.letterSpacing,
+                  padding: isMobile ? '12px 16px' : st.otpInput.padding,
+                }}
+                placeholder="000000" maxLength={6} autoFocus
               />
             </div>
             {expiresIn && <p style={st.expiryText}>Code expires in {expiresIn} minutes</p>}
             <div style={st.actions}>
-              <button type="submit" style={st.primaryBtn}>Verify Code</button>
-              <button type="button" style={st.outlineBtn} onClick={() => { otpSentRef.current = false; sendOTP(); }}>Resend Code</button>
-              <button type="button" style={st.ghostBtn} onClick={onCancel}>Cancel</button>
+              <button type="submit" style={{ ...st.primaryBtn, width: isMobile ? '100%' : 'auto' }}>Verify Code</button>
+              <button type="button" style={{ ...st.outlineBtn, width: isMobile ? '100%' : 'auto' }} onClick={() => { otpSentRef.current = false; sendOTP(); }}>Resend Code</button>
+              <button type="button" style={{ ...st.ghostBtn, width: isMobile ? '100%' : 'auto' }} onClick={onCancel}>Cancel</button>
             </div>
           </form>
         )}
@@ -238,7 +269,8 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
               <label style={st.label}>Encryption Password</label>
               <div className="password-field">
                 <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
-                  style={st.passwordInput} placeholder="Enter the password you used to encrypt this file" autoFocus />
+                  style={{ ...st.passwordInput, fontSize: isMobile ? 14 : st.passwordInput.fontSize, paddingRight: isMobile ? 36 : st.passwordInput.paddingRight }}
+                  placeholder="Enter the password you used to encrypt this file" autoFocus />
                 <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} tabIndex={-1}>
                   {showPassword ? (
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -256,8 +288,8 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
               <p style={st.hint}>Decryption happens locally in your browser. The server never sees your password.</p>
             </div>
             <div style={st.actions}>
-              <button type="submit" style={st.primaryBtn}>Decrypt & Download</button>
-              <button type="button" style={st.ghostBtn} onClick={onCancel}>Cancel</button>
+              <button type="submit" style={{ ...st.primaryBtn, width: isMobile ? '100%' : 'auto' }}>Decrypt & Download</button>
+              <button type="button" style={{ ...st.ghostBtn, width: isMobile ? '100%' : 'auto' }} onClick={onCancel}>Cancel</button>
             </div>
           </form>
         )}
@@ -337,7 +369,14 @@ function OTPVerificationPage({ fileId, onVerified, onCancel }) {
       </div>
 
       {/* Security Flow Sidebar */}
-      <div style={st.flowCard}>
+      <div
+        style={{
+          ...st.flowCard,
+          width: isMobile ? '100%' : st.flowCard.width,
+          padding: isMobile ? 16 : st.flowCard.padding,
+          borderRadius: isMobile ? 16 : st.flowCard.borderRadius,
+        }}
+      >
         <h3 style={{ margin: '0 0 20px', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>Security Flow</h3>
         {[
           { step: '1', label: 'Login', desc: 'Firebase Auth', done: true },
