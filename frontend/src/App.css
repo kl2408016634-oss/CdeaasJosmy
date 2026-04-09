@@ -1818,10 +1818,20 @@ select {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 250;
+    z-index: 315;
     background: rgba(15, 23, 42, 0.35);
     backdrop-filter: blur(2px);
     animation: fadeIn 0.25s ease;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .admin-saas-sidebar,
+  .user-saas-sidebar {
+    z-index: 320;
+  }
+  .user-saas-layout--nav-open .user-saas-overlay,
+  .user-saas-layout--nav-open .user-saas-sidebar {
+    pointer-events: auto;
   }
   .user-saas-sidebar-close {
     display: inline-flex;
@@ -1916,10 +1926,20 @@ select {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 250;
+    z-index: 315;
     background: rgba(15, 23, 42, 0.35);
     backdrop-filter: blur(2px);
     animation: fadeIn 0.25s ease;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .admin-saas-sidebar,
+  .user-saas-sidebar {
+    z-index: 320;
+  }
+  .user-saas-layout--nav-open .user-saas-overlay,
+  .user-saas-layout--nav-open .user-saas-sidebar {
+    pointer-events: auto;
   }
   .user-saas-sidebar-close {
     display: inline-flex;

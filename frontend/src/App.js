@@ -216,33 +216,18 @@ function App() {
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, []);
 
-  // Mobile UX: if user sidebar is open, browser Back closes it first.
+  const closeUserMobileNav = useCallback(() => setUserMobileNavOpen(false), []);
+  const toggleUserMobileNav = useCallback(() => setUserMobileNavOpen((o) => !o), []);
+
+  // Accessibility + keyboard reliability: Esc closes drawer if open.
   useEffect(() => {
     if (!userMobileNavOpen) return undefined;
-    if (typeof window === 'undefined') return undefined;
-    try {
-      window.history.pushState({ userNavOpen: true }, '');
-    } catch {
-      // ignore pushState errors
-    }
-    const onPopState = () => setUserMobileNavOpen(false);
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [userMobileNavOpen]);
-
-  const closeUserMobileNav = useCallback(() => {
-    // Always close immediately for reliable mobile UX.
-    setUserMobileNavOpen(false);
-    if (typeof window !== 'undefined') {
-      try {
-        if (window.history.state && window.history.state.userNavOpen) {
-          window.history.back();
-        }
-      } catch {
-        // ignore
-      }
-    }
-  }, []);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeUserMobileNav();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [userMobileNavOpen, closeUserMobileNav]);
 
   // ── Alert badge: backend-driven (count NEW alerts) ────────────
   // Badge count is from backend (status=NEW only), not localStorage.
@@ -748,11 +733,12 @@ function App() {
           </div>
         </div>
       ) : (
-        <div className="user-saas-layout">
+        <div className={`user-saas-layout ${userMobileNavOpen ? 'user-saas-layout--nav-open' : ''}`}>
           {userMobileNavOpen && (
             <div
               role="presentation"
               className="user-saas-overlay"
+              onPointerDown={closeUserMobileNav}
               onClick={closeUserMobileNav}
             />
           )}
@@ -814,7 +800,7 @@ function App() {
                 <button
                   type="button"
                   className="admin-saas-burger"
-                  onClick={() => setUserMobileNavOpen((o) => !o)}
+                  onClick={toggleUserMobileNav}
                   aria-expanded={userMobileNavOpen}
                   aria-label="Open navigation menu"
                 >
