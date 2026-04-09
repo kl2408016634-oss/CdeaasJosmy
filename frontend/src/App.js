@@ -32,6 +32,10 @@ import AdminAccessControlPage from './pages/AdminAccessControlPage';
 import UserSettingsPage from './pages/UserSettingsPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 
+// Pages - Manuals
+import UserManualPage from './pages/UserManualPage';
+import AdminManualPage from './pages/AdminManualPage';
+
 // Services
 import {
   getCurrentUser,
@@ -103,6 +107,7 @@ function getAdminPageTitle(page) {
     case 'audit-logs': return 'Audit Logs';
     case 'user-access': return 'User Access';
     case 'settings': return 'Settings';
+    case 'admin-manual': return 'Admin Manual';
     default: return 'Admin Dashboard';
   }
 }
@@ -116,6 +121,7 @@ function getUserPageTitle(page) {
     case 'hash-calculator': return 'Hash Calculator';
     case 'settings': return 'Settings';
     case 'otp-verify': return 'Verify access';
+    case 'user-manual': return 'User Manual';
     default: return 'Dashboard';
   }
 }
@@ -543,6 +549,7 @@ function App() {
         case 'security-alerts': return <SecurityAlertsPage />;
         case 'user-access': return <UserAccessPage currentUserId={user?.id} />;
         case 'admin-access-control': return <AdminAccessControlPage />;
+        case 'admin-manual': return <AdminManualPage />;
         default: return <AdminDashboard />;
       }
     }
@@ -557,6 +564,8 @@ function App() {
         return <AccessRequestsPage />;
       case 'hash-calculator':
         return <HashCalculatorPage />;
+      case 'user-manual':
+        return <UserManualPage />;
       default:
         return (
           <UserDashboard
@@ -646,6 +655,7 @@ function App() {
               />
               <SidebarItem icon="audit-logs" label="Audit Logs" page="audit-logs" current={currentPage} onClick={adminNavigate} navClass="admin-saas-nav-item" />
               <div className="admin-saas-nav-divider" />
+              <SidebarItem icon="manual" label="Admin Manual" page="admin-manual" current={currentPage} onClick={adminNavigate} navClass="admin-saas-nav-item" />
               <SidebarItem icon="settings" label="Settings" page="settings" current={currentPage} onClick={adminNavigate} navClass="admin-saas-nav-item" />
             </nav>
             <div className="admin-saas-sidebar-foot">
@@ -797,6 +807,7 @@ function App() {
               <div className="admin-saas-nav-divider" role="presentation" />
               <SidebarItem icon="hash-calculator" label="Hash Calculator" page="hash-calculator" current={currentPage} onClick={userNavigate} navClass="admin-saas-nav-item" />
               <div className="admin-saas-nav-divider" role="presentation" />
+              <SidebarItem icon="manual" label="User Manual" page="user-manual" current={currentPage} onClick={userNavigate} navClass="admin-saas-nav-item" />
               <SidebarItem icon="settings" label="Settings" page="settings" current={currentPage} onClick={userNavigate} navClass="admin-saas-nav-item" />
             </nav>
             <div className="user-saas-sidebar-foot">
@@ -1052,6 +1063,12 @@ const NAV_ICONS = {
   settings: (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  ),
+  manual: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
     </svg>
   ),
 };
