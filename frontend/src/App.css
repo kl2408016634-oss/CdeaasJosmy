@@ -1595,41 +1595,64 @@ select {
   display: none;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
   gap: 5px;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.65);
+  border: 1.5px solid rgba(99, 102, 241, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.75);
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);
   transition:
-    transform 0.15s ease-in-out,
-    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .admin-saas-burger:hover {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(59, 130, 246, 0.25);
-  transform: scale(1.04);
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.1);
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(99, 102, 241, 0.4);
+  transform: scale(1.06);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.18);
 }
 
 .admin-saas-burger:active {
-  transform: scale(0.97);
+  transform: scale(0.94);
 }
 
 .admin-saas-burger span {
   display: block;
-  width: 18px;
+  width: 20px;
   height: 2px;
-  margin: 0 auto;
-  background: #475569;
+  background: #3730a3;
   border-radius: 2px;
+  transform-origin: center;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    width 0.25s ease;
+}
+
+/* Hamburger → X morphing when sidebar is open */
+.admin-saas-burger.is-active span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.admin-saas-burger.is-active span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.admin-saas-burger.is-active span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+.admin-saas-burger.is-active {
+  background: rgba(238, 242, 255, 0.92);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.2);
 }
 
 .admin-saas-title-block {
@@ -1822,8 +1845,9 @@ select {
     position: fixed;
     inset: 0;
     z-index: 315;
-    background: rgba(15, 23, 42, 0.35);
-    backdrop-filter: blur(2px);
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     pointer-events: auto;
     touch-action: manipulation;
   }
@@ -1833,11 +1857,11 @@ select {
     position: absolute;
     right: 10px;
     top: 10px;
-    width: 32px;
-    height: 32px;
-    border: 1px solid rgba(129, 140, 248, 0.35);
-    border-radius: 10px;
-    background: rgba(15, 23, 42, 0.35);
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.45);
     color: #e2e8f0;
     align-items: center;
     justify-content: center;
@@ -1924,8 +1948,9 @@ select {
     position: fixed;
     inset: 0;
     z-index: 315;
-    background: rgba(15, 23, 42, 0.35);
-    backdrop-filter: blur(2px);
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     pointer-events: auto;
     touch-action: manipulation;
   }
@@ -1948,6 +1973,231 @@ select {
 
   .user-saas-main .table-responsive table {
     min-width: 500px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   MOBILE UX POLISH — Topbar, Sidebar, File Cards, Micro-interactions
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Topbar mobile polish ────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .admin-saas-topbar,
+  .user-saas-topbar {
+    padding: 10px 14px;
+    min-height: 56px;
+    box-shadow:
+      0 4px 20px rgba(15, 23, 42, 0.08),
+      0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  }
+
+  .admin-saas-page-title {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+
+  .admin-saas-page-sub {
+    font-size: 11px;
+  }
+}
+
+/* ── Sidebar overlay + drawer polish ────────────────────────────── */
+@media (max-width: 768px) {
+  .admin-saas-overlay,
+  .user-saas-overlay {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .admin-saas-sidebar,
+  .user-saas-sidebar {
+    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .admin-saas-sidebar .admin-saas-nav-item,
+  .user-saas-sidebar .admin-saas-nav-item {
+    min-height: 48px;
+  }
+
+  .admin-saas-sidebar-close,
+  .user-saas-sidebar-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.45);
+    border-color: rgba(129, 140, 248, 0.4);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .admin-saas-overlay,
+  .user-saas-overlay {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .admin-saas-sidebar .admin-saas-nav-item,
+  .user-saas-sidebar .admin-saas-nav-item {
+    min-height: 48px;
+  }
+}
+
+/* ── My Files page (ef-) — mobile card layout ────────────────────── */
+.ef-file-card {
+  animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ef-file-card:nth-child(2) { animation-delay: 0.06s; }
+.ef-file-card:nth-child(3) { animation-delay: 0.12s; }
+.ef-file-card:nth-child(4) { animation-delay: 0.18s; }
+.ef-file-card:nth-child(5) { animation-delay: 0.22s; }
+
+.ef-file-card:active {
+  transform: scale(0.99);
+  box-shadow: 0 1px 6px rgba(99, 102, 241, 0.08) !important;
+}
+
+.ef-decrypt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.ef-decrypt-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.38) !important;
+}
+
+.ef-decrypt-btn:active {
+  transform: scale(0.96) !important;
+}
+
+.ef-delete-btn:hover {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.08)) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #ef4444 !important;
+  transform: scale(1.05);
+}
+
+.ef-delete-btn:active {
+  transform: scale(0.94) !important;
+}
+
+@media (max-width: 768px) {
+  .ef-page-header {
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .ef-search-input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Stack file card: top row = icon + info, bottom row = badges + actions */
+  .ef-file-main {
+    flex-wrap: wrap !important;
+    padding: 14px 16px !important;
+    gap: 12px !important;
+  }
+
+  .ef-file-info {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  .ef-file-name {
+    font-size: 13px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+
+  .ef-file-meta {
+    font-size: 11px !important;
+    gap: 5px !important;
+    margin-top: 4px !important;
+  }
+
+  /* Actions row spans full width below icon+info */
+  .ef-file-actions {
+    width: 100% !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  /* Badges on the left */
+  .ef-level-badge,
+  .ef-algo-badge {
+    flex-shrink: 0;
+  }
+
+  /* Decrypt button: grows to fill space, big touch target */
+  .ef-decrypt-btn {
+    flex: 1 !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+    font-size: 14px !important;
+    border-radius: 14px !important;
+    padding: 10px 16px !important;
+  }
+
+  /* Delete button: fixed size, no overflow */
+  .ef-delete-btn {
+    flex-shrink: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+  }
+
+  .ef-security-row {
+    padding: 10px 16px !important;
+    gap: 10px !important;
+  }
+}
+
+/* ── Global micro-interactions (touch devices) ───────────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* All interactive buttons: consistent active tap feedback */
+  button:active:not(:disabled) {
+    transform: scale(0.96) !important;
+    transition: transform 0.1s ease !important;
+  }
+
+  /* Input focus glow */
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2), 0 0 0 1px rgba(99, 102, 241, 0.4) !important;
+    border-color: rgba(99, 102, 241, 0.5) !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+}
+
+/* ── prefers-reduced-motion guard ────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .ef-file-card,
+  .ef-file-card:nth-child(n) {
+    animation: none !important;
+    animation-delay: 0s !important;
+  }
+
+  .admin-saas-burger span {
+    transition: none !important;
+  }
+
+  .admin-saas-sidebar,
+  .user-saas-sidebar {
+    transition: none !important;
   }
 }
 

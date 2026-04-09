@@ -152,7 +152,7 @@ function EncryptedFilesPage({ onDecryptRequest }) {
 
   return (
     <div className="page-container admin-page-shell admin-tactile-page">
-      <div style={styles.pageHeader}>
+      <div style={styles.pageHeader} className="ef-page-header">
         <div style={{ flex: 1 }}>
           <h2 style={styles.pageTitle}>My Encrypted Files</h2>
           <p style={styles.subtitle}>
@@ -167,6 +167,7 @@ function EncryptedFilesPage({ onDecryptRequest }) {
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={styles.searchInput}
+            className="ef-search-input"
           />
         )}
       </div>
@@ -230,17 +231,17 @@ function EncryptedFilesPage({ onDecryptRequest }) {
           {filtered.map((file) => {
             const icon = getFileIcon(file.original_filename);
             return (
-              <div key={file.id} style={styles.fileCard}>
-                <div style={styles.fileMain}>
+              <div key={file.id} style={styles.fileCard} className="ef-file-card">
+                <div style={styles.fileMain} className="ef-file-main">
                   {/* File type icon */}
-                  <div style={{ ...styles.fileIcon, backgroundColor: icon.bg, color: icon.color }}>
+                  <div style={{ ...styles.fileIcon, backgroundColor: icon.bg, color: icon.color }} className="ef-file-icon">
                     {icon.label}
                   </div>
 
                   {/* File info */}
-                  <div style={styles.fileInfo}>
-                    <div style={styles.fileName}>{file.original_filename}</div>
-                    <div style={styles.fileMeta}>
+                  <div style={styles.fileInfo} className="ef-file-info">
+                    <div style={styles.fileName} className="ef-file-name">{file.original_filename}</div>
+                    <div style={styles.fileMeta} className="ef-file-meta">
                       <span>{formatFileSize(file.file_size)}</span>
                       <span style={styles.metaDot} />
                       <span>{formatDate(file.uploaded_at)}</span>
@@ -258,7 +259,7 @@ function EncryptedFilesPage({ onDecryptRequest }) {
                   </div>
 
                   {/* Actions */}
-                  <div style={styles.fileActions}>
+                  <div style={styles.fileActions} className="ef-file-actions">
                     {file.security_level && (
                       <span style={{
                         ...styles.levelBadge,
@@ -266,14 +267,18 @@ function EncryptedFilesPage({ onDecryptRequest }) {
                                          file.security_level === 'standard' ? 'var(--blue-light)' : 'var(--green-light)',
                         color: file.security_level === 'maximum' ? '#8B5CF6' :
                                file.security_level === 'standard' ? 'var(--blue)' : 'var(--green)',
-                      }}>
+                      }} className="ef-level-badge">
                         {file.security_level.toUpperCase()}
                       </span>
                     )}
-                    <span className="security-badge green" style={{ marginRight: 8 }}>
+                    <span className="security-badge green ef-algo-badge">
                       {file.encryption_algorithm}
                     </span>
-                    <button style={styles.decryptBtn} onClick={() => onDecryptRequest(file.id)}>
+                    <button style={styles.decryptBtn} className="ef-decrypt-btn" onClick={() => onDecryptRequest(file.id)}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                      </svg>
                       Decrypt
                     </button>
                     {file.scheduled_delete_at && (
@@ -282,12 +287,14 @@ function EncryptedFilesPage({ onDecryptRequest }) {
                         onClick={() => handleCancelScheduled(file.id)}
                         disabled={cancellingId === file.id}
                         title="Cancel scheduled deletion"
+                        className="ef-cancel-btn"
                       >
                         {cancellingId === file.id ? 'Cancelling...' : 'Cancel scheduled'}
                       </button>
                     )}
                     <button
                       style={styles.deleteBtn}
+                      className="ef-delete-btn"
                       onClick={() => setDeleteConfirm(file.id)}
                       title="Delete file"
                     >
@@ -303,7 +310,7 @@ function EncryptedFilesPage({ onDecryptRequest }) {
                 </div>
 
                 {/* Security summary row */}
-                <div style={styles.securityRow}>
+                <div style={styles.securityRow} className="ef-security-row">
                   <div style={styles.securityItem}>
                     <span style={styles.securityLabel}>Encrypted locally</span>
                     <span className="security-badge green">Yes</span>

@@ -658,7 +658,7 @@ function App() {
               <div className="admin-saas-topbar-left">
                 <button
                   type="button"
-                  className="admin-saas-burger"
+                  className={`admin-saas-burger${adminMobileNavOpen ? ' is-active' : ''}`}
                   onClick={() => setAdminMobileNavOpen((o) => !o)}
                   aria-expanded={adminMobileNavOpen}
                   aria-label="Open navigation menu"
@@ -809,7 +809,7 @@ function App() {
               <div className="admin-saas-topbar-left">
                 <button
                   type="button"
-                  className="admin-saas-burger"
+                  className={`admin-saas-burger${userMobileNavOpen ? ' is-active' : ''}`}
                   onClick={toggleUserMobileNav}
                   aria-expanded={userMobileNavOpen}
                   aria-label="Open navigation menu"
