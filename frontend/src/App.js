@@ -756,7 +756,12 @@ function App() {
               onClick={closeUserMobileNav}
             />
           )}
-          <aside className={`user-saas-sidebar ${userMobileNavOpen ? 'is-open' : ''}`} aria-label="User navigation">
+          <aside
+            className={`user-saas-sidebar ${userMobileNavOpen ? 'is-open' : ''}`}
+            aria-label="User navigation"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             <div className="user-saas-sidebar-brand">
               <div className="admin-saas-logo-icon">
                 <img src={josLogo} alt="JOSMY logo" className="admin-saas-logo-image" />
@@ -798,7 +803,12 @@ function App() {
             </div>
           </aside>
 
-          <div className="user-saas-column">
+          <div
+            className="user-saas-column"
+            onClick={() => {
+              if (userMobileNavOpen) closeUserMobileNav();
+            }}
+          >
             <header className="user-saas-topbar">
               <div className="admin-saas-topbar-left">
                 <button
