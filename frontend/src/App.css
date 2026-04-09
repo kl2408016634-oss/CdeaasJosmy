@@ -1280,6 +1280,7 @@ select {
   position: relative;
 }
 
+.admin-saas-sidebar-close,
 .user-saas-sidebar-close {
   display: none;
 }
@@ -1833,6 +1834,7 @@ select {
   .user-saas-layout--nav-open .user-saas-sidebar {
     pointer-events: auto;
   }
+  .admin-saas-sidebar-close,
   .user-saas-sidebar-close {
     display: inline-flex;
     position: absolute;
@@ -1941,6 +1943,7 @@ select {
   .user-saas-layout--nav-open .user-saas-sidebar {
     pointer-events: auto;
   }
+  .admin-saas-sidebar-close,
   .user-saas-sidebar-close {
     display: inline-flex;
   }

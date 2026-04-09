@@ -439,6 +439,8 @@ function App() {
     setUser(userData);
     setIsAuthenticated(true);
     setCurrentPage('dashboard');
+    setAdminMobileNavOpen(false);
+    setUserMobileNavOpen(false);
     setSessionExpired(false);
     lastActivityRef.current = Date.now();
     // Load this user's settings
@@ -612,6 +614,21 @@ function App() {
                 <div className="admin-saas-logo-title">JOSMY</div>
                 <div className="admin-saas-logo-sub">JOSMY Console</div>
               </div>
+              <button
+                type="button"
+                className="admin-saas-sidebar-close"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAdminMobileNavOpen(false);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-label="Close navigation menu"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
             <nav className="admin-saas-nav" aria-label="Admin navigation">
               <SidebarItem icon="dashboard" label="Dashboard" page="dashboard" current={currentPage} onClick={adminNavigate} navClass="admin-saas-nav-item" />
